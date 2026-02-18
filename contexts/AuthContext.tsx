@@ -40,7 +40,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const timeout = setTimeout(() => {
       if (cancelled) return;
       setLoading(false);
-    }, 5000);
+    }, 3000);
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (cancelled) return;

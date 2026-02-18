@@ -629,31 +629,33 @@ export async function getSeriesPaginated(
   };
 }
 
+/** Carrega catálogo com suporte a carregamento progressivo (initialLimit para primeira tela rápida) */
 export async function getCatalogWithFilters(
-  filters?: CatalogFilters
+  filters?: CatalogFilters,
+  initialLimit?: number
 ): Promise<{ movies: Movie[]; series: Series[] }> {
-  // Carregar TODO conteúdo desde 2018 (sem limite baixo)
   const effectiveFilters = {
     ...filters,
     minYear: filters?.minYear || 2018,
   };
 
-  // Primeira chamada para saber o total
+  const limit = initialLimit ?? 1000;
+
   const [moviesPage1, seriesPage1] = await Promise.all([
-    getMoviesPaginated(1, 1000, effectiveFilters),
-    getSeriesPaginated(1, 1000, effectiveFilters)
+    getMoviesPaginated(1, limit, effectiveFilters),
+    getSeriesPaginated(1, limit, effectiveFilters)
   ]);
 
   let allMovies = moviesPage1.data;
   let allSeries = seriesPage1.data;
 
-  // Se houver mais páginas, carrega tudo
-  if (moviesPage1.totalPages > 1) {
+  // Se houver mais páginas e não estamos em modo inicial rápido, carrega tudo
+  if (!initialLimit && moviesPage1.totalPages > 1) {
     const moviePages = Array.from({ length: moviesPage1.totalPages - 1 }, (_, i) => i + 2);
     const moreMovies = await Promise.all(moviePages.map(p => getMoviesPaginated(p, 1000, effectiveFilters)));
     moreMovies.forEach(r => { allMovies = [...allMovies, ...r.data]; });
   }
-  if (seriesPage1.totalPages > 1) {
+  if (!initialLimit && seriesPage1.totalPages > 1) {
     const seriesPages = Array.from({ length: seriesPage1.totalPages - 1 }, (_, i) => i + 2);
     const moreSeries = await Promise.all(seriesPages.map(p => getSeriesPaginated(p, 1000, effectiveFilters)));
     moreSeries.forEach(r => { allSeries = [...allSeries, ...r.data]; });

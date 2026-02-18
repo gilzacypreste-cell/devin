@@ -135,7 +135,7 @@ const LegacyAppInner: React.FC = () => {
   // 3. Atualiza cache para próxima abertura
 
   const CACHE_KEY = 'redx-catalog-cache';
-  const CACHE_TTL = 30 * 60 * 1000; // 30 minutos
+  const CACHE_TTL = 2 * 60 * 60 * 1000; // 2 horas (menos recarregamentos)
 
   const organizeByGenre = (items: Media[]): Map<string, Media[]> => {
     const map = new Map<string, Media[]>();
@@ -206,19 +206,37 @@ const LegacyAppInner: React.FC = () => {
           }
         } catch {}
 
-        // ── FASE 2: Buscar dados frescos do Supabase ──
-        const catalogSettings = await getCatalogSettings();
+        // ── FASE 2: Buscar dados frescos (paralelo + progressivo: 300 itens primeiro para tela rápida) ──
+        const defaultFilters = { minYear: 2022 };
+        const INITIAL_LIMIT = 300;
+        const [catalogSettings, { movies: dbMovies, series: dbSeries }] = await Promise.all([
+          getCatalogSettings(),
+          getCatalogWithFilters(defaultFilters, INITIAL_LIMIT)
+        ]);
         const filters = catalogSettings ? {
           minYear: 2022,
           maxYear: catalogSettings.max_year,
           genres: catalogSettings.selected_genres,
           contentType: catalogSettings.content_type
-        } : { minYear: 2022 };
-
-        const { movies: dbMovies, series: dbSeries } = await getCatalogWithFilters(filters);
+        } : defaultFilters;
 
         let dbMoviesTyped = (dbMovies || []).map(m => ({ ...m, type: 'movie' as const })) as Media[];
         let dbSeriesTyped = (dbSeries || []).map(s => ({ ...s, type: 'series' as const })) as Media[];
+
+        // Aplicar filtros do catalogSettings localmente (evita 2ª requisição)
+        if (catalogSettings) {
+          if (catalogSettings.max_year) {
+            dbMoviesTyped = dbMoviesTyped.filter(m => !m.year || m.year <= catalogSettings!.max_year);
+            dbSeriesTyped = dbSeriesTyped.filter(s => !s.year || s.year <= catalogSettings!.max_year);
+          }
+          if (catalogSettings.selected_genres?.length) {
+            const genreSet = new Set(catalogSettings.selected_genres.map((g: string) => g.trim().toLowerCase()));
+            dbMoviesTyped = dbMoviesTyped.filter(m => Array.isArray(m.genre) && m.genre.some((g: string) => genreSet.has(g.trim().toLowerCase())));
+            dbSeriesTyped = dbSeriesTyped.filter(s => Array.isArray(s.genre) && s.genre.some((g: string) => genreSet.has(g.trim().toLowerCase())));
+          }
+          if (catalogSettings.content_type === 'movies') dbSeriesTyped = [];
+          else if (catalogSettings.content_type === 'series') dbMoviesTyped = [];
+        }
 
         dbMoviesTyped = removeDuplicates(dbMoviesTyped);
         dbSeriesTyped = removeDuplicates(dbSeriesTyped);
@@ -228,15 +246,34 @@ const LegacyAppInner: React.FC = () => {
 
         applyCatalog(cleanMovies, cleanSeries);
 
-        // ── FASE 3: Salvar no cache para próxima abertura ──
-        try {
-          const cacheData = {
-            movies: cleanMovies.slice(0, 500),
-            series: cleanSeries.slice(0, 500),
-            timestamp: Date.now(),
-          };
-          localStorage.setItem(CACHE_KEY, JSON.stringify(cacheData));
-        } catch {}
+        // ── FASE 2b: Carregar catálogo completo em background (se veio só 300) ──
+        if (cleanMovies.length <= INITIAL_LIMIT || cleanSeries.length <= INITIAL_LIMIT) {
+          getCatalogWithFilters(filters).then(({ movies: fullMovies, series: fullSeries }) => {
+            let fm = (fullMovies || []).map(m => ({ ...m, type: 'movie' as const })) as Media[];
+            let fs = (fullSeries || []).map(s => ({ ...s, type: 'series' as const })) as Media[];
+            fm = removeDuplicates(fm);
+            fs = removeDuplicates(fs);
+            const fullCleanM = sanitizeMediaList(fm);
+            const fullCleanS = sanitizeMediaList(fs);
+            applyCatalog(fullCleanM, fullCleanS);
+            try {
+              localStorage.setItem(CACHE_KEY, JSON.stringify({
+                movies: fullCleanM.slice(0, 500),
+                series: fullCleanS.slice(0, 500),
+                timestamp: Date.now(),
+              }));
+            } catch {}
+          }).catch(() => {});
+        } else {
+          // ── FASE 3: Salvar no cache para próxima abertura ──
+          try {
+            localStorage.setItem(CACHE_KEY, JSON.stringify({
+              movies: cleanMovies.slice(0, 500),
+              series: cleanSeries.slice(0, 500),
+              timestamp: Date.now(),
+            }));
+          } catch {}
+        }
 
         console.timeEnd(timerId);
       } catch (err) {
