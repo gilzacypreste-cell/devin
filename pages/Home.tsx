@@ -62,12 +62,12 @@ const CatalogRows: React.FC<{
 }) => {
   const allRows = useMemo(() => {
     const rows: RowDescriptor[] = [];
-    if (recentlyAdded.length > 0) rows.push({ key: 'recent', title: 'Recem Adicionados', items: recentlyAdded, rowIndex: RECENTLY_ADDED_ROW, type: 'row' });
+    if (recentlyAdded.length > 0) rows.push({ key: 'recent', title: 'Recém Adicionados', items: recentlyAdded, rowIndex: RECENTLY_ADDED_ROW, type: 'row' });
     if (trendingMovies.length > 0) rows.push({ key: 'trend-movies', title: 'Filmes em Alta', items: trendingMovies, rowIndex: TRENDING_MOVIES_ROW, type: 'row' });
     rows.push({ key: 'header-films', title: 'Filmes', items: [], rowIndex: -1, type: 'header', headerIcon: 'film' });
     movieGenreEntries.forEach(([genre, items], idx) => rows.push({ key: `movie-${genre}`, title: genre, items, rowIndex: movieGenreStartRow + idx, type: 'row' }));
-    if (trendingSeries.length > 0) rows.push({ key: 'trend-series', title: 'Series em Alta', items: trendingSeries, rowIndex: TRENDING_SERIES_ROW, type: 'row' });
-    rows.push({ key: 'header-series', title: 'Series', items: [], rowIndex: -1, type: 'header', headerIcon: 'tv' });
+    if (trendingSeries.length > 0) rows.push({ key: 'trend-series', title: 'Séries em Alta', items: trendingSeries, rowIndex: TRENDING_SERIES_ROW, type: 'row' });
+    rows.push({ key: 'header-series', title: 'Séries', items: [], rowIndex: -1, type: 'header', headerIcon: 'tv' });
     seriesGenreEntries.forEach(([genre, items], idx) => rows.push({ key: `series-${genre}`, title: genre, items, rowIndex: seriesGenreStartRow + idx, type: 'row' }));
     return rows;
   }, [recentlyAdded, trendingMovies, trendingSeries, movieGenreEntries, seriesGenreEntries, movieGenreStartRow, seriesGenreStartRow, RECENTLY_ADDED_ROW, TRENDING_MOVIES_ROW, TRENDING_SERIES_ROW]);
@@ -81,11 +81,11 @@ const CatalogRows: React.FC<{
         if (row.type === 'header') {
           const Icon = row.headerIcon === 'film' ? Film : Tv;
           return (
-            <div key={row.key} className="px-12 pt-8">
+            <div key={row.key} className="px-6 md:px-12 pt-8">
               <div className="flex items-center gap-4 mb-2">
                 <Icon className="w-6 h-6 text-[#E50914]" />
-                <h2 className="text-3xl font-black tracking-tight">{row.title}</h2>
-                <div className="h-0.5 flex-1 bg-linear-to-r from-[#E50914]/30 to-transparent" />
+                <h2 className="text-2xl md:text-3xl font-black tracking-tight uppercase italic">{row.title}</h2>
+                <div className="h-0.5 flex-1 bg-gradient-to-r from-[#E50914]/30 to-transparent" />
               </div>
             </div>
           );
@@ -126,30 +126,12 @@ const Home: React.FC<HomeProps> = ({
   onSelectMedia,
   onPlayMedia
 }) => {
-  const [currentIndex, setCurrentIndex] = useState(0);
   const [filter, setFilter] = useState<string | null>(null);
   const bgRef = useRef<HTMLDivElement>(null);
 
-  // Banner usa trending TMDB (posters oficiais garantidos)
-  const featuredList = useMemo(() => [...trendingMovies, ...trendingSeries].slice(0, 12), [trendingMovies, trendingSeries]);
-
-  // Pre-compute genre entries for stable row indices
   const movieGenreEntries = useMemo(() => Array.from(moviesByGenre.entries()), [moviesByGenre]);
   const seriesGenreEntries = useMemo(() => Array.from(seriesByGenre.entries()), [seriesByGenre]);
 
-  useEffect(() => {
-    if (featuredList.length <= 1 || filter) return;
-    const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % featuredList.length);
-    }, 8000);
-    return () => clearInterval(interval);
-  }, [featuredList.length, filter]);
-
-  useEffect(() => {
-    setCurrentIndex(0);
-  }, [featuredList.length]);
-
-  // Mapeamento de nomes do componente → nomes reais no DB (parcial, case-insensitive)
   const platformAliases: Record<string, string[]> = useMemo(() => ({
     'Netflix': ['netflix'],
     'Prime Video': ['amazon prime video', 'prime video', 'amazon video'],
@@ -165,7 +147,6 @@ const Home: React.FC<HomeProps> = ({
     'Warner Bros': ['warner'],
   }), []);
 
-  // Busca filtra no conteúdo real do DB — agora filtra pelo campo `platform`
   const allContent = useMemo(() => [...movies, ...series], [movies, series]);
   const filteredMedia = useMemo(() => {
     if (!filter) return null;
@@ -179,14 +160,12 @@ const Home: React.FC<HomeProps> = ({
 
   const handleSelectMedia = useCallback((m: Media) => onSelectMedia(m), [onSelectMedia]);
 
-  // Row index counter for D-Pad navigation
   const RECENTLY_ADDED_ROW = 2;
   const TRENDING_MOVIES_ROW = 3;
   const movieGenreStartRow = TRENDING_MOVIES_ROW + 1;
   const TRENDING_SERIES_ROW = movieGenreStartRow + movieGenreEntries.length;
   const seriesGenreStartRow = TRENDING_SERIES_ROW + 1;
 
-  // Recém adicionados: últimos 20 itens com stream_url (prioridade para conteúdo manual)
   const recentlyAdded = useMemo(() => {
     return [...movies, ...series]
       .filter(m => m.stream_url)
@@ -195,64 +174,57 @@ const Home: React.FC<HomeProps> = ({
 
   return (
     <div className="w-full space-y-4 pb-20 animate-fade-in relative">
-      {/* === FUNDO: índigo/roxo (sem vinho); alinhado à área de conteúdo === */}
-      <div
-        ref={bgRef}
-        className="fixed inset-0 w-screen h-screen z-[-1]"
-        style={{
-          background: 'linear-gradient(180deg, #0f0f1a 0%, #1a1528 35%, #16122e 60%, #0a0a0f 100%)',
-        }}
-      />
-
-      {/* Hero Banner — como era; faixa com cor do poster e logos dentro dela */}
+      {/* Hero Banner */}
       {!filter && (
         <div className="mt-0 relative z-0 w-full flex flex-col" style={{ height: '100vh', minHeight: '100vh' }}>
-          <div className="flex-1 min-h-0 overflow-hidden relative">
+          <div className="flex-1 min-h-0 overflow-hidden relative" data-nav-row="0">
             <HeroBanner onPlayMedia={onPlayMedia} onSelectMedia={onSelectMedia} dbMedia={allContent} />
           </div>
-          {/* Faixa de logos — mesmo tom da área de conteúdo (sem vinho) */}
+          {/* Platforms Bar */}
           <div
-            className="w-full flex-shrink-0 flex items-center justify-center py-3"
+            className="w-full flex-shrink-0 flex items-center justify-center py-4 relative z-10"
             style={{
-              background: 'linear-gradient(180deg, #1a1528 0%, #16122e 50%, #15102a 100%)',
+              background: 'linear-gradient(180deg, rgba(13,11,26,0) 0%, rgba(13,11,26,0.95) 50%, #090912 100%)',
             }}
+            data-nav-row="1"
           >
             <StreamingPlatforms onSelectPlatform={(name) => setFilter(name)} />
           </div>
         </div>
       )}
 
-      {/* Conteúdo da Home com margem ajustada para Sidebar e Banner */}
+      {/* Main Content Area */}
       <div className="modern-home-content relative z-20">
 
-        {/* Trending Movies Row */}
+        {/* Results with Filter */}
         {filter && (
           <section className="mt-12 space-y-8 pb-20">
-            <div className="px-12 flex justify-between items-center mb-12">
+            <div className="px-6 md:px-12 flex justify-between items-center mb-12">
               <div className="flex items-center gap-8 animate-in fade-in slide-in-from-left duration-1000">
                 {platforms.find(p => p.name === filter) ? (
-                  <div className="w-48 h-24 glass rounded-3xl p-6 flex items-center justify-center border border-white/10 shadow-3xl">
+                  <div className="w-48 h-24 glass rounded-3xl p-6 flex items-center justify-center border border-white/10 shadow-2xl relative overflow-hidden group">
+                    <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                     <img
                       src={platforms.find(p => p.name === filter)?.logo}
                       alt={filter}
-                      className="w-full h-full object-contain filter brightness-0 invert"
+                      className="w-full h-full object-contain filter brightness-0 invert drop-shadow-[0_0_15px_rgba(255,255,255,0.3)]"
                     />
                   </div>
                 ) : (
-                  <h2 className="text-5xl font-black tracking-tighter uppercase italic">
-                    Resultados: <span className="text-red-600">{filter}</span>
+                  <h2 className="text-3xl md:text-5xl font-black tracking-tighter uppercase italic">
+                    Resultados: <span className="text-[#E50914]">{filter}</span>
                   </h2>
                 )}
-                <div className="h-1.5 w-20 bg-red-600 shadow-[0_0_20px_rgba(255,0,0,0.5)]"></div>
+                <div className="h-1.5 w-24 bg-[#E50914] shadow-[0_0_25px_rgba(229,9,20,0.6)] rounded-full"></div>
               </div>
               <button
                 onClick={() => setFilter(null)}
                 tabIndex={0}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setFilter(null); } }}
-                className="vision-btn px-8 py-3 rounded-full text-[10px] font-black uppercase tracking-[0.3em] overflow-hidden group relative focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+                className="px-8 py-3 rounded-full text-[10px] font-black uppercase tracking-[0.3em] overflow-hidden group relative focus:outline-none focus:ring-2 focus:ring-[#E50914] bg-white/[0.05] border border-white/10 transition-all duration-300"
               >
                 <span className="relative z-10">Limpar Filtro</span>
-                <div className="absolute inset-0 bg-red-600/20 translate-y-full group-hover:translate-y-0 transition-transform"></div>
+                <div className="absolute inset-0 bg-[#E50914]/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
               </button>
             </div>
 
@@ -265,14 +237,14 @@ const Home: React.FC<HomeProps> = ({
                 rowIndex={2}
               />
             ) : (
-              <div className="text-center py-32 opacity-20">
-                <p className="text-2xl font-black uppercase tracking-[0.5em]">Nenhum sinal encontrado</p>
+              <div className="text-center py-40 opacity-20">
+                <p className="text-2xl md:text-3xl font-black uppercase tracking-[0.6em] animate-pulse">Sinal não encontrado</p>
               </div>
             )}
           </section>
         )}
 
-        {/* Catálogo Real do Banco de Dados - organizado por gênero */}
+        {/* Regular Catalog */}
         {!filter && (
           <CatalogRows
             recentlyAdded={recentlyAdded}

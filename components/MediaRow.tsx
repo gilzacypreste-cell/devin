@@ -92,7 +92,7 @@ const MediaRow: React.FC<MediaRowProps> = React.memo(({ title, items, onSelect, 
     if (validItems.length === 0) return null;
 
     return (
-        <section ref={sectionRef} data-nav-row={rowIndex} className="px-12 relative group mt-8 overflow-visible">
+        <section ref={sectionRef} data-nav-row={rowIndex} className="px-12 relative group mt-8 overflow-visible min-h-[280px]">
             <h2 className="text-2xl font-bold mb-8 flex items-center gap-4">
                 {title}
                 <div className="h-px flex-1 bg-linear-to-r from-white/20 to-transparent" />

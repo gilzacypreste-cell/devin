@@ -23,6 +23,7 @@ export function getMediaPoster(media: Media): string {
   if (media.poster && media.poster.length > 5 && !media.poster.includes('undefined') && !media.poster.includes('null')) {
     return media.poster;
   }
+  // Se não tiver poster, tenta backdrop mas só se for válido
   if (media.backdrop && media.backdrop.length > 5 && !media.backdrop.includes('undefined') && !media.backdrop.includes('null')) {
     return media.backdrop;
   }

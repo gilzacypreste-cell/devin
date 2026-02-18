@@ -95,14 +95,6 @@ const Movies: React.FC<MoviesProps> = ({ movies, moviesByGenre, trendingMovies, 
 
     return (
         <div className="w-full space-y-4 pb-20 animate-fade-in relative">
-            {/* === FUNDO: mesmo gradiente da Home === */}
-            <div
-                className="fixed inset-0 w-screen h-screen z-[-1]"
-                style={{
-                    background: 'linear-gradient(180deg, #0f0f1a 0%, #1a1528 35%, #16122e 60%, #0a0a0f 100%)',
-                }}
-            />
-
             {/* Banner Filmes — 100vh (Hero + faixa de logos), mesma lógica da Home */}
             {!filter && (
                 <div className="mt-0 relative z-0 w-full flex flex-col" style={{ height: '100vh', minHeight: '100vh' }}>

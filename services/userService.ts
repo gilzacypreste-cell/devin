@@ -91,18 +91,21 @@ export const userService = {
         .maybeSingle();
 
       if (existing) {
-        await supabase.from('user_library').delete().eq('id', existing.id);
+        const { error } = await supabase.from('user_library').delete().eq('id', existing.id);
+        if (error) throw error;
         return 'removed';
       } else {
-        await supabase.from('user_library').insert({
+        const { error } = await supabase.from('user_library').insert({
           user_id: userId,
           tmdb_id: String(tmdbId),
           media_type: mediaType,
           list_type: listType
         });
+        if (error) throw error;
         return 'added';
       }
-    } catch {
+    } catch (error) {
+      console.error('[userService] Toggle Error:', error);
       return 'unavailable';
     }
   },

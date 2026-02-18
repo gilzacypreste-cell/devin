@@ -18,7 +18,7 @@ export const channelsService = {
                 stream_url: c.stream_url || c.url || '',
                 number: c.number,
                 is_premium: c.is_premium,
-            }));
+            })).filter((c: Channel) => String(c.id) !== '112');
 
             cachedChannels = allChannels;
             return cachedChannels;

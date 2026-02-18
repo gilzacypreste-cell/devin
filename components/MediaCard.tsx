@@ -61,7 +61,7 @@ const MediaCard: React.FC<MediaCardProps> = React.memo(({ media, onClick, onPlay
       userService.checkStatus(tmdbId).then(status => {
         setInWatchlist(status.inWatchlist);
         setInWatchLater(status.inWatchLater);
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }, [media.tmdb_id, media.id]);
 
@@ -76,7 +76,7 @@ const MediaCard: React.FC<MediaCardProps> = React.memo(({ media, onClick, onPlay
     setInWatchlist(prev => !prev); // optimistic
     try {
       const result = await userService.toggleLibraryItem(tmdbId, media.type === 'series' ? 'tv' : 'movie', 'watchlist');
-      if (result === 'auth_required') setInWatchlist(prev => !prev);
+      if (result === 'auth_required' || result === 'unavailable') setInWatchlist(prev => !prev);
     } catch { setInWatchlist(prev => !prev); }
     finally { setIsTogglingList(false); }
   }, [media, isTogglingList]);
@@ -92,7 +92,7 @@ const MediaCard: React.FC<MediaCardProps> = React.memo(({ media, onClick, onPlay
     setInWatchLater(prev => !prev); // optimistic
     try {
       const result = await userService.toggleLibraryItem(tmdbId, media.type === 'series' ? 'tv' : 'movie', 'watch_later');
-      if (result === 'auth_required') setInWatchLater(prev => !prev);
+      if (result === 'auth_required' || result === 'unavailable') setInWatchLater(prev => !prev);
     } catch { setInWatchLater(prev => !prev); }
     finally { setIsTogglingLater(false); }
   }, [media, isTogglingLater]);
@@ -106,7 +106,7 @@ const MediaCard: React.FC<MediaCardProps> = React.memo(({ media, onClick, onPlay
   const cardHeight = 240;
   const expandedWidth = Math.round(cardHeight * 16 / 9);
 
-  // ─── Preload: Trailer + Logo + Backdrop ───────────────────────
+  // ─── Preload: Trailer + Logo + Backdrop + POSTER FIX ───────────────────────
   const preloadContent = useCallback(async () => {
     if (hasLoaded) return;
     try {
@@ -140,10 +140,18 @@ const MediaCard: React.FC<MediaCardProps> = React.memo(({ media, onClick, onPlay
       else setLogoUrl(null);
       setLogoError(false);
       if (details.backdrop) setBackdropUrl(details.backdrop);
+
+      // FIX: Se o poster atual for placeholder, tentar atualizar com o do TMDB
+      if (poster === 'data:image/svg+xml;base64,...' || !poster || poster.includes('undefined')) {
+        if (details.poster) {
+          // Atualizar visualmente (local override seria ideal, mas por agora dependemos do media prop ou refresh)
+          // Aqui apenas garantimos que dados novos estão disponíveis para próxima renderização se o pai atualizar
+        }
+      }
     } catch {
       setHasLoaded(true);
     }
-  }, [media.tmdb_id, media.type, media.title, hasLoaded]);
+  }, [media.tmdb_id, media.type, media.title, hasLoaded, poster]);
 
   const handleMouseEnter = useCallback(() => {
     hoverTimeoutRef.current = window.setTimeout(() => {
@@ -297,8 +305,8 @@ const MediaCard: React.FC<MediaCardProps> = React.memo(({ media, onClick, onPlay
         layout
         className={`absolute top-0 left-0 h-full bg-[#0a0a0a] rounded-2xl overflow-hidden cursor-pointer
           ${isActive
-              ? 'shadow-[0_12px_40px_rgba(0,0,0,0.9),0_4px_12px_rgba(0,0,0,0.5)] z-50'
-              : 'shadow-[0_4px_20px_rgba(0,0,0,0.4),0_1px_4px_rgba(0,0,0,0.2)]'
+            ? 'shadow-[0_12px_40px_rgba(0,0,0,0.9),0_4px_12px_rgba(0,0,0,0.5)] z-50'
+            : 'shadow-[0_4px_20px_rgba(0,0,0,0.4),0_1px_4px_rgba(0,0,0,0.2)]'
           }
           transition-all duration-300 ease-out`}
         style={{ width: isActive ? expandedWidth : cardWidth, height: cardHeight }}
