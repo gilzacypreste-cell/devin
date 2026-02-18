@@ -191,8 +191,8 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
 
   if (bannerItems.length === 0) {
     return (
-      <div className="h-[85vh] bg-black animate-pulse flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-[#E50914] border-t-transparent rounded-full animate-spin" />
+      <div className="h-[85vh] bg-[#080808] animate-pulse flex items-center justify-center">
+        <div className="w-12 h-12 border-4 border-[#c41a1a] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -271,48 +271,42 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
               </motion.div>
             )}
 
-            {/* Gradientes para leitura (acima de tudo) */}
-            <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/40 to-transparent z-20" />
-            <div className="absolute inset-0 bg-linear-to-t from-black via-transparent to-transparent z-20" />
+            {/* Cinematic gradients — solid dark, no blur (GPU safe) */}
+            <div className="absolute inset-0 bg-linear-to-r from-black/90 via-black/50 to-transparent z-20" />
+            <div className="absolute inset-0 bg-linear-to-t from-black via-black/20 to-transparent z-20" />
+            {/* Extra bottom gradient for info readability */}
+            <div className="absolute bottom-0 left-0 right-0 h-[45%] bg-linear-to-t from-[#080808] via-black/80 to-transparent z-20" />
 
-            {/* ═══ CARD GLASS VISIONOS ═══ */}
+            {/* ═══ BOTTOM-ALIGNED INFO AREA (no heavy glass — solid gradient) ═══ */}
             <motion.div
-              initial={{ y: 40, opacity: 0 }}
+              initial={{ y: 30, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute bottom-[14%] left-12 z-30 w-[380px] max-w-[90vw]"
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute bottom-[12%] left-[72px] z-30 w-[420px] max-w-[85vw]"
             >
-              <div
-                className="rounded-3xl border border-white/[0.12] p-7 flex flex-col items-center text-center gap-4"
-                style={{
-                  background: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.03) 100%)',
-                  backdropFilter: 'blur(40px) saturate(1.6)',
-                  WebkitBackdropFilter: 'blur(40px) saturate(1.6)',
-                  boxShadow: '0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1)',
-                }}
-              >
-                {/* Logo + Release curto (máx 3 linhas) */}
+              <div className="flex flex-col gap-5">
+                {/* Logo + Release info */}
                 <motion.div
-                  initial={{ scale: 0.9, opacity: 0 }}
+                  initial={{ scale: 0.95, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
-                  transition={{ delay: 0.2, duration: 0.7 }}
-                  className="w-full flex flex-col items-center gap-1"
+                  transition={{ delay: 0.15, duration: 0.5 }}
+                  className="w-full flex flex-col gap-2"
                 >
                   {logoUrl ? (
                     <img
                       src={logoUrl}
                       alt={movie.title}
-                      className="max-h-[44px] max-w-[200px] w-auto object-contain drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)]"
+                      className="max-h-[56px] max-w-[260px] w-auto object-contain drop-shadow-[0_2px_16px_rgba(0,0,0,0.8)]"
                     />
                   ) : (
-                    <h2 className="text-lg font-black text-white drop-shadow-2xl leading-tight tracking-wide uppercase">
+                    <h2 className="text-[28px] font-black text-[#f0f0f0] drop-shadow-2xl leading-tight tracking-wide uppercase">
                       {movie.title}
                     </h2>
                   )}
                   {releaseLines.length > 0 && (
-                    <div className="flex flex-col items-center gap-0.5 text-center w-full" style={{ maxHeight: '3.6em' }}>
+                    <div className="flex items-center gap-3">
                       {releaseLines.slice(0, 3).map((line, i) => (
-                        <span key={i} className="text-[11px] font-bold text-white/70 uppercase tracking-[0.2em] leading-tight truncate max-w-full">
+                        <span key={i} className="text-[13px] font-semibold text-[#8a8a90] uppercase tracking-[0.15em]">
                           {line}
                         </span>
                       ))}
@@ -320,24 +314,25 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
                   )}
                 </motion.div>
 
-                {/* Botão Assistir + Ícones circulares (estilo referência) */}
+                {/* Action buttons — TV-optimized sizes */}
                 <motion.div
                   initial={{ y: 10, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.5, duration: 0.6 }}
-                  className="flex items-center gap-3 w-full mt-1"
+                  transition={{ delay: 0.35, duration: 0.5 }}
+                  className="flex items-center gap-4"
                   data-nav-row={1}
                 >
-                  {/* Assistir — botão principal branco com ícone preto */}
+                  {/* Assistir — primary red button */}
                   <button
                     tabIndex={0}
                     data-nav-item
                     data-nav-col={0}
-                    className="flex-1 flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl
-                      bg-white text-black font-bold text-sm
-                      hover:bg-white/95 hover:scale-[1.02] active:scale-95
-                      transition-all duration-200 outline-none
-                      focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
+                    className="flex items-center justify-center gap-2.5 px-7 py-3.5 min-h-[52px] rounded-xl
+                      bg-[#c41a1a] text-[#f0f0f0] font-bold text-[16px]
+                      hover:bg-[#e02020] hover:scale-[1.02] active:scale-95
+                      transition-all duration-150 outline-none
+                      focus-visible:ring-2 focus-visible:ring-[#c41a1a] focus-visible:ring-offset-2 focus-visible:ring-offset-black
+                      shadow-[0_4px_20px_rgba(180,30,30,0.3)]"
                     onClick={() => {
                       playSelectSound();
                       if (onPlayMedia) onPlayMedia(movie);
@@ -345,53 +340,38 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
                     }}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLElement).click(); } }}
                   >
-                    <Play size={16} fill="black" /> Assistir
+                    <Play size={18} fill="#f0f0f0" /> Assistir
                   </button>
 
-                  {/* + (Minha Lista) — circular escuro */}
+                  {/* + (Minha Lista) — circular dark glass */}
                   <button
                     tabIndex={0}
                     data-nav-item
                     data-nav-col={1}
-                    className="w-11 h-11 flex items-center justify-center rounded-full
-                      bg-black/70 text-white border border-white/20
-                      hover:bg-black/90 hover:scale-110 active:scale-95
-                      transition-all duration-200 outline-none
-                      focus-visible:ring-2 focus-visible:ring-white focus-visible:scale-110"
+                    className="w-[52px] h-[52px] flex items-center justify-center rounded-full
+                      bg-[rgba(18,18,22,0.85)] text-[#f0f0f0] border border-[rgba(255,255,255,0.1)]
+                      hover:bg-[rgba(30,30,36,0.9)] hover:scale-105 active:scale-95
+                      transition-all duration-150 outline-none
+                      focus-visible:ring-2 focus-visible:ring-[#c41a1a] focus-visible:scale-105
+                      backdrop-blur-[10px]"
                     title="Minha Lista"
                     onClick={() => { playSelectSound(); }}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLElement).click(); } }}
                   >
-                    <Plus size={18} strokeWidth={2.5} />
+                    <Plus size={20} strokeWidth={2.5} />
                   </button>
 
-                  {/* Relógio (Assistir Depois) — circular escuro */}
+                  {/* Info (Detalhes) — circular dark glass */}
                   <button
                     tabIndex={0}
                     data-nav-item
                     data-nav-col={2}
-                    className="w-11 h-11 flex items-center justify-center rounded-full
-                      bg-black/70 text-white border border-white/20
-                      hover:bg-black/90 hover:scale-110 active:scale-95
-                      transition-all duration-200 outline-none
-                      focus-visible:ring-2 focus-visible:ring-white focus-visible:scale-110"
-                    title="Assistir Depois"
-                    onClick={() => { playSelectSound(); }}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLElement).click(); } }}
-                  >
-                    <Clock size={18} strokeWidth={2} />
-                  </button>
-
-                  {/* Info (Detalhes) — circular escuro */}
-                  <button
-                    tabIndex={0}
-                    data-nav-item
-                    data-nav-col={3}
-                    className="w-11 h-11 flex items-center justify-center rounded-full
-                      bg-black/70 text-white border border-white/20
-                      hover:bg-black/90 hover:scale-110 active:scale-95
-                      transition-all duration-200 outline-none
-                      focus-visible:ring-2 focus-visible:ring-white focus-visible:scale-110"
+                    className="w-[52px] h-[52px] flex items-center justify-center rounded-full
+                      bg-[rgba(18,18,22,0.85)] text-[#f0f0f0] border border-[rgba(255,255,255,0.1)]
+                      hover:bg-[rgba(30,30,36,0.9)] hover:scale-105 active:scale-95
+                      transition-all duration-150 outline-none
+                      focus-visible:ring-2 focus-visible:ring-[#c41a1a] focus-visible:scale-105
+                      backdrop-blur-[10px]"
                     title="Detalhes"
                     onClick={() => {
                       playSelectSound();
@@ -399,7 +379,7 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
                     }}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLElement).click(); } }}
                   >
-                    <Info size={18} strokeWidth={2} />
+                    <Info size={20} strokeWidth={2} />
                   </button>
                 </motion.div>
               </div>
@@ -407,8 +387,8 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
           </motion.div>
         </AnimatePresence>
 
-        {/* Indicadores visuais (barrinhas com progresso) */}
-        <div className="absolute bottom-6 right-12 flex gap-2 z-30">
+        {/* Progress indicators — TV-sized */}
+        <div className="absolute bottom-6 right-[72px] flex gap-2.5 z-30">
           {bannerItems.map((_, idx) => (
             <button
               key={idx}
@@ -417,12 +397,11 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
                 setCurrentIndex(idx);
               }}
               aria-label={`Slide ${idx + 1}`}
-              className={`h-1 rounded-full transition-all duration-500 cursor-pointer ${idx === currentIndex ? 'w-8 bg-white' : 'w-1.5 bg-white/30'}`}
+              className={`h-[6px] rounded-full transition-all duration-300 cursor-pointer ${idx === currentIndex ? 'w-10 bg-[#f0f0f0]/40' : 'w-2 bg-[#f0f0f0]/15'}`}
             >
-              {/* Barra de progresso animada no item ativo */}
               {idx === currentIndex && (
                 <div
-                  className="h-full rounded-full bg-[#E50914]"
+                  className="h-full rounded-full bg-[#c41a1a]"
                   style={{
                     animation: `banner-progress ${(BACKDROP_DURATION + TRAILER_DURATION) / 1000}s linear forwards`,
                   }}

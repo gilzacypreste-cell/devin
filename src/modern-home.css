@@ -18,8 +18,8 @@
 .loading-spinner {
   width: 50px;
   height: 50px;
-  border: 4px solid rgba(255, 0, 0, 0.2);
-  border-top-color: #ff0000;
+  border: 4px solid rgba(180, 30, 30, 0.2);
+  border-top-color: var(--accent, #c41a1a);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -42,14 +42,14 @@
    ============================================ */
 /* Área embaixo das logos — fundo texturizado */
 .modern-home-content {
-  padding: 40px 0 50px 0;
+  padding: 48px 0 60px 0;
   margin-top: 0;
   position: relative;
   z-index: 20;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  background: linear-gradient(180deg, #0a0a14 0%, #0f0f1a 20%, #12101e 50%, #0a0a0f 100%);
+  gap: 32px;
+  background: linear-gradient(180deg, #0a0a0c 0%, #0d0d10 30%, #0a0a0c 100%);
 }
 
 /* ============================================ 
@@ -58,16 +58,16 @@
     ============================================ */
 .modern-content-row {
   position: relative;
-  padding: 0 60px;
+  padding: 0 72px;
 }
 
 .modern-content-row-title {
   font-size: 1.8rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-primary, #f0f0f0);
   margin-bottom: 20px;
   padding-left: 4px;
-  border-left: 4px solid #ff0000;
+  border-left: 4px solid var(--accent, #c41a1a);
   padding-left: 12px;
 }
 
@@ -150,9 +150,9 @@
 }
 
 .modern-content-row-arrow:hover {
-  background: rgba(255, 0, 0, 0.9);
-  border-color: #ff0000;
-  transform: translateY(-50%) scale(1.1);
+  background: rgba(180, 30, 30, 0.9);
+  border-color: var(--accent, #c41a1a);
+  transform: translateY(-50%) scale(1.08);
 }
 
 .modern-content-row-arrow-left {
@@ -169,16 +169,16 @@
     ============================================ */
 .morphing-content-row {
   position: relative;
-  padding: 0 60px;
+  padding: 0 72px;
 }
 
 .morphing-content-row-title {
   font-size: 1.8rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-primary, #f0f0f0);
   margin-bottom: 20px;
   padding-left: 4px;
-  border-left: 4px solid #ff0000;
+  border-left: 4px solid var(--accent, #c41a1a);
   padding-left: 12px;
 }
 
@@ -326,9 +326,9 @@
 }
 
 .morphing-content-row-arrow:hover {
-  background: rgba(255, 0, 0, 0.9);
-  border-color: #ff0000;
-  transform: translateY(-50%) scale(1.1);
+  background: rgba(180, 30, 30, 0.9);
+  border-color: var(--accent, #c41a1a);
+  transform: translateY(-50%) scale(1.08);
 }
 
 .morphing-content-row-arrow-left {

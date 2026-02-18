@@ -101,9 +101,9 @@ const MediaCard: React.FC<MediaCardProps> = React.memo(({ media, onClick, onPlay
   const isActive = isHovered || isFocused;
   const poster = getMediaPoster(media);
 
-  // Card sizing — Slim padrão
-  const cardWidth = 160;
-  const cardHeight = 240;
+  // Card sizing — TV-optimized (larger for 10-foot UI)
+  const cardWidth = 190;
+  const cardHeight = 285;
   const expandedWidth = Math.round(cardHeight * 16 / 9);
 
   // ─── Preload: Trailer + Logo + Backdrop + POSTER FIX ───────────────────────
@@ -289,7 +289,7 @@ const MediaCard: React.FC<MediaCardProps> = React.memo(({ media, onClick, onPlay
       style={{
         width: isActive ? `${expandedWidth}px` : `${cardWidth}px`,
         height: `${cardHeight}px`,
-        transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+        transition: 'all 300ms cubic-bezier(0.22, 1, 0.36, 1)',
         transformOrigin: 'top left',
       }}
       tabIndex={0}
@@ -303,12 +303,12 @@ const MediaCard: React.FC<MediaCardProps> = React.memo(({ media, onClick, onPlay
     >
       <motion.div
         layout
-        className={`absolute top-0 left-0 h-full bg-[#0a0a0a] rounded-2xl overflow-hidden cursor-pointer
+        className={`absolute top-0 left-0 h-full bg-[#0a0a0c] rounded-2xl overflow-hidden cursor-pointer
           ${isActive
-            ? 'shadow-[0_12px_40px_rgba(0,0,0,0.9),0_4px_12px_rgba(0,0,0,0.5)] z-50'
-            : 'shadow-[0_4px_20px_rgba(0,0,0,0.4),0_1px_4px_rgba(0,0,0,0.2)]'
+            ? 'shadow-[0_0_0_2px_rgba(180,30,30,0.5),0_0_24px_rgba(180,30,30,0.25),0_12px_40px_rgba(0,0,0,0.8)] z-50'
+            : 'shadow-[0_4px_16px_rgba(0,0,0,0.5)]'
           }
-          transition-all duration-300 ease-out`}
+          transition-all duration-150 ease-out`}
         style={{ width: isActive ? expandedWidth : cardWidth, height: cardHeight }}
         onClick={onClick}
       >
@@ -327,14 +327,14 @@ const MediaCard: React.FC<MediaCardProps> = React.memo(({ media, onClick, onPlay
             {/* Gradiente sutil na base */}
             <div className="absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-black/80 via-black/30 to-transparent" />
           </div>
-          {/* visionOS glass border — moldura 3D premium */}
-          <div className="absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/[0.12] pointer-events-none" />
-          <div className="absolute inset-0 rounded-2xl border border-white/[0.06] pointer-events-none shadow-[0_8px_32px_rgba(0,0,0,0.5),0_2px_8px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.08)]" />
+          {/* Subtle dark border — cinematic frame */}
+          <div className="absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/[0.08] pointer-events-none" />
+          <div className="absolute inset-0 rounded-2xl border border-white/[0.04] pointer-events-none" />
         </div>
 
-        {/* Focus ring (TV) — linha fina seguindo a curva do poster */}
+        {/* Focus ring (TV) — red glow following card shape */}
         {isFocused && !buttonMode && (
-          <div className="absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/70 pointer-events-none z-30" />
+          <div className="absolute inset-0 rounded-2xl ring-2 ring-inset ring-[rgba(180,30,30,0.7)] pointer-events-none z-30" />
         )}
 
         {/* ═══ EXPANDIDO (Focus/Hover) — Estilo Cinematic ═══ */}
@@ -359,7 +359,7 @@ const MediaCard: React.FC<MediaCardProps> = React.memo(({ media, onClick, onPlay
                 {trailerKey && (
                   <button
                     onClick={(e) => { e.stopPropagation(); setIsMuted(!isMuted); }}
-                    className="absolute top-2 right-2 z-30 p-1.5 bg-black/50 border border-white/20 rounded-full text-white hover:bg-white/20 transition-colors"
+                    className="absolute top-2 right-2 z-30 p-1.5 bg-[rgba(18,18,22,0.85)] border border-[rgba(255,255,255,0.1)] rounded-full text-[#f0f0f0] hover:bg-[rgba(30,30,36,0.9)] transition-colors duration-150"
                     tabIndex={-1}
                   >
                     {isMuted ? <VolumeX size={12} /> : <Volume2 size={12} />}
@@ -367,85 +367,85 @@ const MediaCard: React.FC<MediaCardProps> = React.memo(({ media, onClick, onPlay
                 )}
               </div>
 
-              {/* ── CONTEÚDO SOBREPOSTO ── */}
-              <div className="relative z-30 p-3 pb-2.5 flex flex-col justify-end gap-2">
-                {/* Logo do filme/série via API TMDB (VITE_TMDB_READ_TOKEN no .env) — fallback para título */}
+              {/* ── CONTENT OVERLAY ── */}
+              <div className="relative z-30 p-4 pb-3 flex flex-col justify-end gap-2.5">
+                {/* Logo or title */}
                 <div className="flex items-end mb-0.5">
                   {logoUrl && !logoError ? (
                     <img
                       src={logoUrl}
                       alt={media.title}
-                      className="max-h-[32px] max-w-[55%] object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
+                      className="max-h-[36px] max-w-[60%] object-contain drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]"
                       onError={() => setLogoError(true)}
                     />
                   ) : (
-                    <h3 className="text-[13px] font-black uppercase tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] line-clamp-1 leading-tight">
+                    <h3 className="text-[16px] font-black uppercase tracking-tight text-[#f0f0f0] drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)] line-clamp-1 leading-tight">
                       {media.title}
                     </h3>
                   )}
                 </div>
 
-                {/* Botões — mesmo estilo do banner: glass translúcido */}
-                <div className="flex items-center gap-2">
-                  {/* Assistir — alongado, glass translúcido (igual ao banner) */}
+                {/* Buttons — dark solid with red accent focus (TV-safe, no blur) */}
+                <div className="flex items-center gap-2.5">
+                  {/* Assistir — primary red button */}
                   <button
                     type="button"
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); goToWatch(e); }}
                     tabIndex={-1}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-4 rounded-xl font-bold text-[10px] transition-all
-                      bg-white/15 hover:bg-white/25 text-white border border-white/20
-                      ${buttonMode && activeBtn === 0 ? 'scale-110 ring-2 ring-white' : ''}`}
+                    className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl font-bold text-[13px] transition-all duration-150
+                      bg-[#c41a1a] hover:bg-[#e02020] text-[#f0f0f0] shadow-[0_4px_12px_rgba(180,30,30,0.3)]
+                      ${buttonMode && activeBtn === 0 ? 'scale-105 ring-2 ring-[#e02020] brightness-110' : ''}`}
                   >
-                    <Play size={12} fill="currentColor" /> Assistir
+                    <Play size={14} fill="currentColor" /> Assistir
                   </button>
 
-                  {/* + (Minha Lista) — circular glass (igual ao banner) */}
+                  {/* + (Minha Lista) — circular dark */}
                   <button
                     type="button"
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleToggleWatchlist(e); }}
                     tabIndex={-1}
-                    className={`w-9 h-9 flex items-center justify-center rounded-full transition-all
-                      bg-white/10 text-white border border-white/20 hover:bg-white/20
-                      ${buttonMode && activeBtn === 1 ? 'scale-110 ring-2 ring-white' : ''}
-                      ${inWatchlist ? 'bg-green-500/25' : ''}`}
+                    className={`w-10 h-10 flex items-center justify-center rounded-full transition-all duration-150
+                      bg-[rgba(18,18,22,0.85)] text-[#f0f0f0] border border-[rgba(255,255,255,0.1)] hover:bg-[rgba(30,30,36,0.9)]
+                      ${buttonMode && activeBtn === 1 ? 'scale-105 ring-2 ring-[#c41a1a]' : ''}
+                      ${inWatchlist ? 'bg-[rgba(180,30,30,0.3)]' : ''}`}
                     title={inWatchlist ? 'Remover da Lista' : 'Minha Lista'}
                   >
-                    {inWatchlist ? <Check size={12} strokeWidth={2.5} /> : <Plus size={12} strokeWidth={2.5} />}
+                    {inWatchlist ? <Check size={14} strokeWidth={2.5} /> : <Plus size={14} strokeWidth={2.5} />}
                   </button>
 
-                  {/* Relógio (Assistir Depois) — circular glass (igual ao banner) */}
+                  {/* Relogio (Assistir Depois) — circular dark */}
                   <button
                     type="button"
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleToggleWatchLater(e); }}
                     tabIndex={-1}
-                    className={`w-9 h-9 flex items-center justify-center rounded-full transition-all
-                      bg-white/10 text-white border border-white/20 hover:bg-white/20
-                      ${buttonMode && activeBtn === 2 ? 'scale-110 ring-2 ring-white' : ''}
-                      ${inWatchLater ? 'bg-blue-500/25' : ''}`}
+                    className={`w-10 h-10 flex items-center justify-center rounded-full transition-all duration-150
+                      bg-[rgba(18,18,22,0.85)] text-[#f0f0f0] border border-[rgba(255,255,255,0.1)] hover:bg-[rgba(30,30,36,0.9)]
+                      ${buttonMode && activeBtn === 2 ? 'scale-105 ring-2 ring-[#c41a1a]' : ''}
+                      ${inWatchLater ? 'bg-[rgba(180,30,30,0.3)]' : ''}`}
                     title={inWatchLater ? 'Remover' : 'Ver Depois'}
                   >
-                    <Clock size={12} strokeWidth={2.5} />
+                    <Clock size={14} strokeWidth={2.5} />
                   </button>
 
-                  {/* Info (Detalhes) — circular glass (igual ao banner) */}
+                  {/* Info (Detalhes) — circular dark */}
                   <button
                     type="button"
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); goToDetails(); }}
                     tabIndex={-1}
-                    className={`w-9 h-9 flex items-center justify-center rounded-full transition-all
-                      bg-white/10 text-white border border-white/20 hover:bg-white/20
-                      ${buttonMode && activeBtn === 3 ? 'scale-110 ring-2 ring-white' : ''}`}
+                    className={`w-10 h-10 flex items-center justify-center rounded-full transition-all duration-150
+                      bg-[rgba(18,18,22,0.85)] text-[#f0f0f0] border border-[rgba(255,255,255,0.1)] hover:bg-[rgba(30,30,36,0.9)]
+                      ${buttonMode && activeBtn === 3 ? 'scale-105 ring-2 ring-[#c41a1a]' : ''}`}
                     title="Detalhes"
                   >
-                    <Info size={12} strokeWidth={2.5} />
+                    <Info size={14} strokeWidth={2.5} />
                   </button>
                 </div>
 
                 {/* Dica de navegação (TV Box) — aparece no modo botões */}
                 {buttonMode && (
-                  <div className="text-center mt-0.5">
-                    <span className="text-[7px] text-white/30 font-bold uppercase tracking-[0.2em]">
-                      ← → navegar · OK selecionar · VOLTAR sair
+                  <div className="text-center mt-1">
+                    <span className="text-[9px] text-[#8a8a90]/60 font-bold uppercase tracking-[0.15em]">
+                      {'<'} {'>'} navegar {'·'} OK selecionar {'·'} VOLTAR sair
                     </span>
                   </div>
                 )}
