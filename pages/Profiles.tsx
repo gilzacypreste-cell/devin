@@ -162,19 +162,19 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
 
   return (
     <div
-      className="fixed inset-0 w-screen h-screen flex flex-col text-white overflow-hidden font-sans vision-3d-context"
+      className="fixed inset-0 w-screen h-screen flex flex-col text-[#f0f0f0] overflow-hidden font-sans"
       style={{
-        background: 'radial-gradient(ellipse at 30% 20%, rgba(40,20,60,0.6) 0%, transparent 50%), radial-gradient(ellipse at 70% 80%, rgba(20,10,40,0.4) 0%, transparent 50%), linear-gradient(180deg, #0a0a12 0%, #0d0b18 40%, #090910 100%)',
+        background: 'radial-gradient(ellipse at 30% 20%, rgba(140,20,20,0.08) 0%, transparent 50%), radial-gradient(ellipse at 70% 80%, rgba(100,15,15,0.05) 0%, transparent 50%), linear-gradient(180deg, #080808 0%, #0a0808 40%, #060606 100%)',
       }}
     >
       {/* Ambient light orbs */}
       <div
-        className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] rounded-full opacity-[0.07] pointer-events-none"
-        style={{ background: 'radial-gradient(circle, #E50914 0%, transparent 70%)' }}
+        className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] rounded-full opacity-[0.05] pointer-events-none"
+        style={{ background: 'radial-gradient(circle, #c41a1a 0%, transparent 70%)' }}
       />
       <div
-        className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full opacity-[0.04] pointer-events-none"
-        style={{ background: 'radial-gradient(circle, #6366f1 0%, transparent 70%)' }}
+        className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full opacity-[0.03] pointer-events-none"
+        style={{ background: 'radial-gradient(circle, #7a1010 0%, transparent 70%)' }}
       />
 
       {/* Main content */}
@@ -183,15 +183,22 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
           initial={{ opacity: 0, scale: 0.9, rotateX: 20 }}
           animate={{ opacity: 1, scale: 0.7, rotateX: 0 }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          className="vision-glass w-full max-w-5xl rounded-[40px] p-8 lg:p-12 flex flex-col items-center relative overflow-hidden"
+          className="w-full max-w-5xl rounded-[40px] p-8 lg:p-12 flex flex-col items-center relative overflow-hidden"
+          style={{
+            background: 'linear-gradient(135deg, rgba(18,18,22,0.9) 0%, rgba(12,12,16,0.95) 100%)',
+            backdropFilter: 'blur(10px) saturate(1.4)',
+            WebkitBackdropFilter: 'blur(10px) saturate(1.4)',
+            border: '1px solid rgba(255,255,255,0.08)',
+            boxShadow: '0 16px 60px rgba(0,0,0,0.6)',
+          }}
         >
-          <h1 className="text-3xl font-light mb-10 tracking-wide text-glow">Quem está assistindo?</h1>
+          <h1 className="text-3xl font-light mb-10 tracking-wide text-[#f0f0f0]" style={{ textShadow: '0 0 20px rgba(180,30,30,0.3)' }}>Quem esta assistindo?</h1>
 
           <div className="flex flex-row items-start justify-center gap-8 lg:gap-12 w-full overflow-x-auto pb-8 hide-scrollbar">
             {loading ? (
               <div className="flex items-center gap-3 py-8">
-                <Loader2 size={24} className="animate-spin text-pink-400" />
-                <span className="text-white/40 text-lg font-medium">Carregando...</span>
+                <Loader2 size={24} className="animate-spin text-[#c41a1a]" />
+                <span className="text-[#8a8a90] text-lg font-medium">Carregando...</span>
               </div>
             ) : (
               <>
@@ -250,14 +257,14 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                     </div>
 
                     <div className="space-y-1 relative">
-                      <h2 className="text-2xl font-medium text-white group-hover:text-pink-300 transition-colors">{profile.name}</h2>
-                      <p className="text-white/40 text-xs tracking-wider uppercase">
+                      <h2 className="text-2xl font-medium text-[#f0f0f0] group-hover:text-[#e02020] transition-colors duration-150">{profile.name}</h2>
+                      <p className="text-[#8a8a90] text-xs tracking-wider uppercase">
                         {profile.isKids ? 'Modo Kids' : idx === 0 ? 'Principal' : 'Membro'}
                       </p>
 
                       <div className="pt-4 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <span
-                          className="material-symbols-outlined text-white/60 hover:text-white cursor-pointer bg-white/10 p-2 rounded-full text-lg"
+                          <span
+                          className="material-symbols-outlined text-[#f0f0f0]/60 hover:text-[#f0f0f0] cursor-pointer bg-[rgba(18,18,22,0.85)] p-2 rounded-full text-lg"
                           onClick={(e) => {
                             e.stopPropagation();
                             if (!isEditMode) {
@@ -281,12 +288,12 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                     className="profile-card group flex flex-col items-center min-w-[200px] text-center cursor-pointer"
                     onClick={() => { resetForm(); setSelectedProfile(null); setShowEditModal(true); playSelectSound(); }}
                   >
-                    <div className="w-44 h-44 rounded-full border-2 border-dashed border-white/20 flex items-center justify-center mb-6 group-hover:border-pink-400/50 group-hover:bg-white/5 transition-all outline-none">
-                      <span className="material-symbols-outlined text-5xl text-white/20 group-hover:text-white group-hover:scale-110 transition-all">add</span>
+                    <div className="w-44 h-44 rounded-full border-2 border-dashed border-[rgba(255,255,255,0.1)] flex items-center justify-center mb-6 group-hover:border-[rgba(180,30,30,0.5)] group-hover:bg-[rgba(180,30,30,0.05)] transition-all duration-150 outline-none">
+                      <span className="material-symbols-outlined text-5xl text-[#8a8a90]/40 group-hover:text-[#f0f0f0] group-hover:scale-110 transition-all duration-150">add</span>
                     </div>
                     <div className="space-y-1">
-                      <h2 className="text-2xl font-medium text-white/40 group-hover:text-white transition-colors">Adicionar</h2>
-                      <p className="text-white/20 text-xs tracking-wider uppercase">Novo Perfil</p>
+                      <h2 className="text-2xl font-medium text-[#8a8a90] group-hover:text-[#f0f0f0] transition-colors duration-150">Adicionar</h2>
+                      <p className="text-[#8a8a90]/50 text-xs tracking-wider uppercase">Novo Perfil</p>
                     </div>
                   </div>
                 )}
@@ -295,7 +302,7 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
           </div>
 
           <button
-            className="mt-16 px-16 py-4 rounded-full bg-white/5 border border-white/10 hover:bg-white/15 hover:border-white/30 transition-all text-lg font-medium backdrop-blur-md text-white/80 hover:text-white outline-none"
+            className="mt-16 px-16 py-4 rounded-full bg-[rgba(18,18,22,0.85)] border border-[rgba(255,255,255,0.08)] hover:bg-[rgba(30,30,36,0.9)] hover:border-[rgba(180,30,30,0.4)] transition-all duration-150 text-lg font-medium backdrop-blur-[10px] text-[#f0f0f0]/80 hover:text-[#f0f0f0] outline-none"
             onClick={toggleEditMode}
             onFocus={() => playNavigateSound()}
           >
@@ -311,25 +318,30 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70"
-            style={{ backdropFilter: 'blur(20px)' }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85"
+            style={{ backdropFilter: 'blur(10px)' }}
           >
             <motion.div
               initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.92, opacity: 0 }}
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              className="vision-glass p-8 rounded-[48px] max-w-sm w-full mx-5 flex flex-col items-center gap-5"
+              className="p-8 rounded-[48px] max-w-sm w-full mx-5 flex flex-col items-center gap-5"
+              style={{
+                background: 'linear-gradient(135deg, rgba(18,18,22,0.95) 0%, rgba(12,12,16,0.98) 100%)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                boxShadow: '0 24px 60px rgba(0,0,0,0.7)',
+              }}
             >
               <div
                 className="w-14 h-14 rounded-full flex items-center justify-center mb-1"
-                style={{ background: 'rgba(236,72,153,0.12)', border: '1px solid rgba(236,72,153,0.2)' }}
+                style={{ background: 'rgba(180,30,30,0.12)', border: '1px solid rgba(180,30,30,0.25)' }}
               >
-                <Lock size={22} className="text-pink-500" />
+                <Lock size={22} className="text-[#c41a1a]" />
               </div>
-              <h3 className="text-lg font-semibold text-white">PIN do Perfil</h3>
-              <p className="text-white/30 text-center text-[12px] leading-relaxed">
-                Digite o PIN de 4 dígitos para acessar <span className="text-pink-400 font-medium">{selectedProfile?.name}</span>
+              <h3 className="text-lg font-semibold text-[#f0f0f0]">PIN do Perfil</h3>
+              <p className="text-[#8a8a90] text-center text-[12px] leading-relaxed">
+                Digite o PIN de 4 digitos para acessar <span className="text-[#e02020] font-medium">{selectedProfile?.name}</span>
               </p>
 
               <div className="flex gap-3 my-3">
@@ -341,9 +353,9 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                       borderColor: pinError
                         ? 'rgba(248,113,113,0.5)'
                         : i < pinCurrent.length
-                          ? 'rgba(236,72,153,0.4)'
+                          ? 'rgba(180,30,30,0.5)'
                           : 'rgba(255,255,255,0.06)',
-                      background: i < pinCurrent.length ? 'rgba(236,72,153,0.08)' : 'rgba(255,255,255,0.04)',
+                      background: i < pinCurrent.length ? 'rgba(180,30,30,0.1)' : 'rgba(18,18,22,0.8)',
                     }}
                   >
                     <span className={i < pinCurrent.length ? 'text-white' : 'text-transparent'}>
@@ -365,7 +377,7 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
 
               <button
                 onClick={() => { setShowPinModal(false); setPinCurrent(''); }}
-                className="text-white/30 hover:text-white/60 mt-2 text-[11px] uppercase tracking-[0.2em] font-medium transition-colors duration-200"
+                className="text-[#8a8a90]/60 hover:text-[#8a8a90] mt-2 text-[11px] uppercase tracking-[0.2em] font-medium transition-colors duration-150"
               >
                 Cancelar
               </button>
@@ -381,19 +393,24 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 overflow-y-auto py-10"
-            style={{ backdropFilter: 'blur(20px)' }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 overflow-y-auto py-10"
+            style={{ backdropFilter: 'blur(10px)' }}
           >
             <motion.div
               initial={{ y: 30, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 30, opacity: 0 }}
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="vision-glass-profiles w-full max-w-4xl p-10 md:p-14 rounded-[56px] relative mx-5 shadow-2xl"
+              className="w-full max-w-4xl p-10 md:p-14 rounded-[56px] relative mx-5"
+              style={{
+                background: 'linear-gradient(135deg, rgba(18,18,22,0.95) 0%, rgba(12,12,16,0.98) 100%)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                boxShadow: '0 24px 80px rgba(0,0,0,0.7)',
+              }}
             >
               {/* Close button */}
               <button
-                className="absolute top-5 right-5 text-white/20 hover:text-white/60 transition-colors duration-200 p-2 rounded-full hover:bg-white/[0.05]"
+                className="absolute top-5 right-5 text-[#8a8a90]/40 hover:text-[#8a8a90] transition-colors duration-150 p-2 rounded-full hover:bg-[rgba(255,255,255,0.04)]"
                 onClick={() => setShowEditModal(false)}
               >
                 <X size={20} />
@@ -435,13 +452,13 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
 
                 {/* Form side */}
                 <div className="flex-1 flex flex-col gap-5">
-                  <h2 className="text-xl font-semibold text-white tracking-tight">
+                  <h2 className="text-xl font-semibold text-[#f0f0f0] tracking-tight">
                     {selectedProfile ? 'Editar Perfil' : 'Novo Perfil'}
                   </h2>
 
                   {/* Name */}
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] uppercase font-bold text-white/30 tracking-[0.2em] ml-1">Nome</label>
+                    <label className="text-[10px] uppercase font-bold text-[#8a8a90] tracking-[0.2em] ml-1">Nome</label>
                     <input
                       type="text"
                       value={formData.name}
@@ -490,13 +507,13 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                   {/* Parental controls */}
                   <div className="flex flex-col gap-4">
                     <h3 className="text-[13px] font-semibold text-white/70 flex items-center gap-2">
-                      <Lock size={14} className="text-pink-500" />
+                      <Lock size={14} className="text-[#c41a1a]" />
                       Controle Parental
                     </h3>
 
                     <div className="flex flex-col gap-2">
-                      <label className="text-[10px] uppercase font-bold text-white/30 tracking-[0.2em] ml-1">
-                        Classificação Etária Máxima
+                      <label className="text-[10px] uppercase font-bold text-[#8a8a90] tracking-[0.2em] ml-1">
+                        Classificacao Etaria Maxima
                       </label>
                       <div className="flex gap-2 overflow-x-auto pb-1">
                         {PARENTAL_RATINGS.map(rating => (
@@ -516,8 +533,8 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-[10px] uppercase font-bold text-white/30 tracking-[0.2em] ml-1">
-                        PIN de Bloqueio (4 dígitos)
+                      <label className="text-[10px] uppercase font-bold text-[#8a8a90] tracking-[0.2em] ml-1">
+                        PIN de Bloqueio (4 digitos)
                       </label>
                       <input
                         type="text"
@@ -540,21 +557,20 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                   <div className="flex items-center gap-3 pt-4 mt-2 border-t border-white/[0.06]">
                     <button
                       onClick={handleSaveProfile}
-                      className="relative px-7 py-2.5 rounded-2xl text-[12px] font-bold uppercase tracking-[0.1em] transition-all duration-300 overflow-hidden group"
+                      className="relative px-7 py-2.5 rounded-2xl text-[12px] font-bold uppercase tracking-[0.1em] transition-all duration-150 overflow-hidden group hover:brightness-110"
                       style={{
-                        background: 'linear-gradient(135deg, rgba(236,72,153,0.9) 0%, rgba(219,39,119,0.9) 100%)',
-                        boxShadow: '0 8px 32px rgba(236,72,153,0.2), 0 2px 0 rgba(255,255,255,0.1) inset',
-                        border: '1px solid rgba(255,255,255,0.1)',
-                        color: '#ffffff',
+                        background: '#c41a1a',
+                        boxShadow: '0 8px 32px rgba(180,30,30,0.25)',
+                        border: '1px solid rgba(255,255,255,0.06)',
+                        color: '#f0f0f0',
                       }}
                     >
-                      <span className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 50%)' }} />
                       <span className="relative z-10">Salvar</span>
                     </button>
                     <button
                       onClick={() => setShowEditModal(false)}
-                      className="px-7 py-2.5 rounded-2xl text-[12px] font-bold uppercase tracking-[0.1em] text-white/40 hover:text-white/70 transition-all duration-200"
-                      style={{ border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.03)' }}
+                      className="px-7 py-2.5 rounded-2xl text-[12px] font-bold uppercase tracking-[0.1em] text-[#8a8a90] hover:text-[#f0f0f0] transition-all duration-150"
+                      style={{ border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(18,18,22,0.8)' }}
                     >
                       Cancelar
                     </button>
