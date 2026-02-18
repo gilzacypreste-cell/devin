@@ -24,35 +24,39 @@
 /* FOCUS — Spring Scale Animation                        */
 /* ═══════════════════════════════════════════════════════ */
 
-/* Todos os elementos navegáveis usam spring ease */
+/* Todos os elementos navegáveis usam fast transition */
 [data-nav-item],
 .tv-focusable {
   transition:
-    transform var(--anim-normal) var(--anim-spring),
+    transform var(--anim-fast) var(--anim-smooth),
     box-shadow var(--anim-fast) ease,
     border-color var(--anim-fast) linear,
-    opacity var(--anim-normal) var(--anim-ease-in-out),
-    filter var(--anim-normal) var(--anim-ease-in-out);
+    opacity var(--anim-fast) var(--anim-ease-in-out),
+    filter var(--anim-fast) var(--anim-ease-in-out);
   will-change: transform;
 }
 
-/* Scale com spring bounce no foco */
+/* Scale + brightness pop on focus (TV D-Pad) */
 [data-nav-item]:focus-visible,
 .tv-focusable:focus-visible {
-  transform: scale(1.06);
+  transform: scale(1.05);
+  filter: brightness(1.12);
   transition:
-    transform var(--anim-normal) var(--anim-spring),
-    box-shadow 200ms ease,
+    transform var(--anim-fast) var(--anim-smooth),
+    box-shadow var(--anim-fast) ease,
+    filter var(--anim-fast) ease,
     border-color var(--anim-fast) linear;
 }
 
 /* Hover com easing suave (mouse) */
 [data-nav-item]:hover,
 .tv-focusable:hover {
-  transform: scale(1.04);
+  transform: scale(1.03);
+  filter: brightness(1.06);
   transition:
-    transform var(--anim-normal) var(--anim-ease-out-expo),
-    box-shadow 200ms ease;
+    transform var(--anim-fast) var(--anim-ease-out-expo),
+    box-shadow var(--anim-fast) ease,
+    filter var(--anim-fast) ease;
 }
 
 /* ═══════════════════════════════════════════════════════ */
@@ -287,12 +291,12 @@ html {
 .skeleton {
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.04) 0%,
-    rgba(255, 255, 255, 0.08) 40%,
-    rgba(255, 255, 255, 0.04) 80%
+    rgba(255, 255, 255, 0.03) 0%,
+    rgba(255, 255, 255, 0.07) 50%,
+    rgba(255, 255, 255, 0.03) 100%
   );
-  background-size: 800px 100%;
-  animation: skeleton-shimmer 1.5s linear infinite;
+  background-size: 600px 100%;
+  animation: skeleton-shimmer 1.8s linear infinite;
   border-radius: 12px;
 }
 
@@ -321,16 +325,11 @@ html {
   transition: transform 100ms linear;
 }
 
-.parallax-slow {
-  transform: translateY(calc(var(--scroll-y, 0) * 0.3));
-}
-
-.parallax-medium {
-  transform: translateY(calc(var(--scroll-y, 0) * 0.5));
-}
-
+/* Parallax disabled on TV for GPU performance — static positioning */
+.parallax-slow,
+.parallax-medium,
 .parallax-fast {
-  transform: translateY(calc(var(--scroll-y, 0) * 0.8));
+  transform: none;
 }
 
 /* ═══════════════════════════════════════════════════════ */
@@ -486,15 +485,15 @@ html {
 }
 
 .tv-btn-primary {
-  background: #E50914;
-  color: white;
+  background: var(--accent);
+  color: var(--text-primary);
   border: none;
 }
 
 .tv-btn-primary:hover,
 .tv-btn-primary:focus-visible {
-  background: #ff1a27;
-  box-shadow: 0 0 30px rgba(229, 9, 20, 0.4);
+  background: var(--accent-bright);
+  box-shadow: 0 0 24px var(--accent-glow);
 }
 
 .tv-btn-secondary {
@@ -547,7 +546,7 @@ html {
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
 }
 
-/* ═══════════════════════════════════════════════════════ */
+/* ══════════════════════════��════════════════════════════ */
 /* REDUCED MOTION — Respeitar preferências do sistema    */
 /* ═══════════════════════════════════════════════════════ */
 

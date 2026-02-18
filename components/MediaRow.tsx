@@ -92,17 +92,17 @@ const MediaRow: React.FC<MediaRowProps> = React.memo(({ title, items, onSelect, 
     if (validItems.length === 0) return null;
 
     return (
-        <section ref={sectionRef} data-nav-row={rowIndex} className="px-12 relative group mt-8 overflow-visible min-h-[280px]">
-            <h2 className="text-2xl font-bold mb-8 flex items-center gap-4">
+        <section ref={sectionRef} data-nav-row={rowIndex} className="px-[72px] relative group mt-8 overflow-visible min-h-[340px]">
+            <h2 className="text-3xl font-bold mb-6 flex items-center gap-4 text-[#f0f0f0]">
                 {title}
-                <div className="h-px flex-1 bg-linear-to-r from-white/20 to-transparent" />
+                <div className="h-px flex-1 bg-linear-to-r from-[rgba(180,30,30,0.25)] to-transparent" />
             </h2>
 
             <div className="relative overflow-visible">
                 {/* Navigation Buttons */}
                 <button
                     onClick={() => scroll('left')}
-                    className="absolute left-[-40px] top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-black/40 border border-white/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 hover:bg-black/60 active:scale-95"
+                    className="absolute left-[-44px] top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-[rgba(18,18,22,0.85)] border border-[rgba(255,255,255,0.08)] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-20 hover:bg-[rgba(30,30,36,0.9)] active:scale-95 text-[#f0f0f0]"
                     aria-label="Scroll Left"
                     tabIndex={-1}
                 >
@@ -111,7 +111,7 @@ const MediaRow: React.FC<MediaRowProps> = React.memo(({ title, items, onSelect, 
 
                 <button
                     onClick={() => scroll('right')}
-                    className="absolute right-[-40px] top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-black/40 border border-white/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 hover:bg-black/60 active:scale-95"
+                    className="absolute right-[-44px] top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-[rgba(18,18,22,0.85)] border border-[rgba(255,255,255,0.08)] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-20 hover:bg-[rgba(30,30,36,0.9)] active:scale-95 text-[#f0f0f0]"
                     aria-label="Scroll Right"
                     tabIndex={-1}
                 >
@@ -121,7 +121,7 @@ const MediaRow: React.FC<MediaRowProps> = React.memo(({ title, items, onSelect, 
                 <div
                     ref={rowRef}
                     data-nav-scroll
-                    className="flex gap-5 overflow-x-auto overflow-y-visible pb-12 pt-2 px-4 -mx-4 scrollbar-hide scroll-smooth"
+                    className="flex gap-6 overflow-x-auto overflow-y-visible pb-12 pt-2 px-4 -mx-4 scrollbar-hide scroll-smooth"
                     style={{
                         scrollbarWidth: 'none',
                         msOverflowStyle: 'none'
@@ -131,14 +131,14 @@ const MediaRow: React.FC<MediaRowProps> = React.memo(({ title, items, onSelect, 
                         <div key={`${m.type}-${m.tmdb_id || m.id}`} className="relative flex-shrink-0">
                             <MediaCard media={m} onClick={() => onSelect(m)} onPlay={onPlay ? () => onPlay(m) : undefined} colIndex={idx} />
                             {showProgress && (
-                                <div className="absolute bottom-4 left-4 right-4 h-1 bg-white/20 rounded-full overflow-hidden">
-                                    <div className="h-full bg-[#E50914] w-[60%]" />
+                                <div className="absolute bottom-4 left-4 right-4 h-1.5 bg-[rgba(255,255,255,0.1)] rounded-full overflow-hidden">
+                                    <div className="h-full bg-[#c41a1a] w-[60%] rounded-full" />
                                 </div>
                             )}
                         </div>
                     )) : (
                         /* Placeholder while off-screen */
-                        <div style={{ height: '384px', width: '100%' }} className="bg-white/5 rounded-[24px] animate-pulse" />
+                        <div style={{ height: '340px', width: '100%' }} className="bg-[rgba(255,255,255,0.03)] rounded-2xl animate-pulse" />
                     )}
                     {/* Sentinel para carregar mais itens sob demanda */}
                     {isVisible && hasMore && (
