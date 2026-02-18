@@ -20,21 +20,21 @@ import {
 } from '../services/supabaseService';
 
 // Tabs
-import { OverviewTab } from './settings/tabs/OverviewTab';
-import { SubscriptionTab } from './settings/tabs/SubscriptionTab';
-import { SecurityTab } from './settings/tabs/SecurityTab';
-import { DevicesTab } from './settings/tabs/DevicesTab';
-import { ProfilesTab } from './settings/tabs/ProfilesTab';
+import { OverviewTab } from '../src/pages/settings/tabs/OverviewTab';
+import { SubscriptionTab } from '../src/pages/settings/tabs/SubscriptionTab';
+import { SecurityTab } from '../src/pages/settings/tabs/SecurityTab';
+import { DevicesTab } from '../src/pages/settings/tabs/DevicesTab';
+import { ProfilesTab } from '../src/pages/settings/tabs/ProfilesTab';
 
 // SubViews
-import { PaymentMethodSubView } from './settings/subviews/PaymentMethodSubView';
-import { CheckoutSubView } from './settings/subviews/CheckoutSubView';
-import { PlansSubView } from './settings/subviews/PlansSubView';
-import { RedeemCodeSubView } from './settings/subviews/RedeemCodeSubView';
-import { ParentalControlSubView } from './settings/subviews/ParentalControlSubView';
-import { AddProfileSubView } from './settings/subviews/AddProfileSubView';
-import { ChangePasswordSubView, TwoFactorSubView, PasskeysSubView, SignOutAllSubView } from './settings/subviews/SecuritySubViews';
-import { PlanSuccessSubView } from './settings/subviews/PlanSuccessSubView';
+import { PaymentMethodSubView } from '../src/pages/settings/subviews/PaymentMethodSubView';
+import { CheckoutSubView } from '../src/pages/settings/subviews/CheckoutSubView';
+import { PlansSubView } from '../src/pages/settings/subviews/PlansSubView';
+import { RedeemCodeSubView } from '../src/pages/settings/subviews/RedeemCodeSubView';
+import { ParentalControlSubView } from '../src/pages/settings/subviews/ParentalControlSubView';
+import { AddProfileSubView } from '../src/pages/settings/subviews/AddProfileSubView';
+import { ChangePasswordSubView, TwoFactorSubView, PasskeysSubView, SignOutAllSubView } from '../src/pages/settings/subviews/SecuritySubViews';
+import { PlanSuccessSubView } from '../src/pages/settings/subviews/PlanSuccessSubView';
 
 const Settings: React.FC<{ onBack: () => void; initialTab?: string; initialSubView?: string }> = ({ onBack, initialTab, initialSubView }) => {
   // Disable App-wide SpatialNav — Settings has own D-Pad handler logic for sidebar
