@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useRef, useEffect } from 'react';
 import LiveTVVideo from '@/components/LiveTVVideo';
 import { Channel } from '@/types';
 import { Radio } from 'lucide-react';
@@ -6,9 +6,19 @@ import { Radio } from 'lucide-react';
 interface LivePlayerAreaProps {
     selectedChannel: Channel | null;
     isMenuOpen: boolean;
+    showVinheta?: boolean;
+    onVinhetaEnd?: () => void;
 }
 
-const LivePlayerArea: React.FC<LivePlayerAreaProps> = ({ selectedChannel, isMenuOpen }) => {
+const LivePlayerArea: React.FC<LivePlayerAreaProps> = ({ selectedChannel, isMenuOpen, onVinhetaEnd }) => {
+    const playerRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const el = playerRef.current;
+        if (!el) return;
+        if (isMenuOpen) el.setAttribute('inert', '');
+        else el.removeAttribute('inert');
+    }, [isMenuOpen]);
+
     const PlayerContent = React.useMemo(() => {
         if (!selectedChannel) {
             return (
@@ -27,9 +37,10 @@ const LivePlayerArea: React.FC<LivePlayerAreaProps> = ({ selectedChannel, isMenu
                 <iframe
                     key={m3u8Url}
                     src={`https://www.youtube.com/embed/${videoId}?autoplay=1&mute=0&rel=0&modestbranding=1&showinfo=0`}
-                    className="w-full h-full border-0"
+                    className="absolute inset-0 w-full h-full min-w-full min-h-full border-0"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                     title={selectedChannel.name}
+                    tabIndex={-1}
                 />
             );
         }
@@ -38,9 +49,10 @@ const LivePlayerArea: React.FC<LivePlayerAreaProps> = ({ selectedChannel, isMenu
             <LiveTVVideo
                 streamUrl={m3u8Url}
                 channelName={selectedChannel.name}
+                onStreamReady={onVinhetaEnd}
             />
         );
-    }, [selectedChannel?.stream_url, selectedChannel?.name]);
+    }, [selectedChannel?.stream_url, selectedChannel?.name, selectedChannel?.logo]);
 
     const Overlay = React.useMemo(() => {
         if (!selectedChannel) return null;
@@ -72,8 +84,8 @@ const LivePlayerArea: React.FC<LivePlayerAreaProps> = ({ selectedChannel, isMenu
     }, [selectedChannel]);
 
     return (
-        <div className="absolute inset-0 z-0">
-            <div className="w-full h-full bg-black">
+        <div ref={playerRef} className="absolute inset-0 z-0 w-full h-full min-w-full min-h-full">
+            <div className="absolute inset-0 w-full h-full bg-black">
                 {PlayerContent}
                 {Overlay}
                 <div className="absolute inset-0 bg-linear-to-t from-black via-transparent to-black/40" />

@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useRef, useEffect } from 'react';
 import { Play, BookOpen, MonitorPlay } from 'lucide-react';
 import { Channel } from '@/types';
 import { getCurrentProgramme, getNextProgramme, getChannelSchedule, formatTime, getProgrammeProgress, hasEPG } from '@/services/epgService';
@@ -8,9 +8,17 @@ interface EPGPanelProps {
     selectedChannel: Channel;
     epgReady: boolean;
     setShowChannelGuide: (v: boolean) => void;
+    focusedButtonIndex?: number; // 0 = Guia Completo, 1 = Qualidade
 }
 
-const EPGPanel: React.FC<EPGPanelProps> = ({ selectedChannel, epgReady, setShowChannelGuide }) => {
+const EPGPanel: React.FC<EPGPanelProps> = ({ selectedChannel, epgReady, setShowChannelGuide, focusedButtonIndex = 0 }) => {
+    const guiaBtnRef = useRef<HTMLButtonElement>(null);
+    const qualidadeBtnRef = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => {
+        const ref = focusedButtonIndex === 0 ? guiaBtnRef : qualidadeBtnRef;
+        ref.current?.focus();
+    }, [focusedButtonIndex]);
     return (
         <div className="flex-1 flex items-center justify-center animate-in fade-in slide-in-from-left-10 duration-1000">
             <div className="max-w-lg w-full bg-linear-to-br from-white/[0.07] to-white/[0.02] backdrop-blur-2xl p-6 rounded-[1.5rem] border border-white/[0.12] space-y-4 shadow-[0_8px_60px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)] scale-[0.8] origin-center">
@@ -156,10 +164,22 @@ const EPGPanel: React.FC<EPGPanelProps> = ({ selectedChannel, epgReady, setShowC
                 </div>
 
                 <div className="flex gap-2.5 pt-1">
-                    <button tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); setShowChannelGuide(true); } }} className="px-4 py-2.5 rounded-xl flex items-center gap-2 text-[9px] font-black uppercase tracking-widest bg-white/[0.06] border border-white/[0.08] hover:bg-white/[0.12] hover:border-white/[0.15] backdrop-blur-xl transition-all duration-300 shadow-[0_2px_12px_rgba(0,0,0,0.2)] focus:outline-none focus:ring-2 focus:ring-[#E50914]">
+                    <button
+                        ref={guiaBtnRef}
+                        data-epg-button="0"
+                        tabIndex={0}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); playSelectSound(); setShowChannelGuide(true); } }}
+                        className={`px-4 py-2.5 rounded-xl flex items-center gap-2 text-[9px] font-black uppercase tracking-widest border backdrop-blur-xl transition-all duration-300 shadow-[0_2px_12px_rgba(0,0,0,0.2)] focus:outline-none focus:ring-2 focus:ring-white/35 ${focusedButtonIndex === 0 ? 'bg-white/[0.12] border-white/[0.2]' : 'bg-white/[0.06] border-white/[0.08] hover:bg-white/[0.12] hover:border-white/[0.15]'}`}
+                    >
                         <BookOpen size={13} /> Guia Completo
                     </button>
-                    <button tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); } }} className="px-4 py-2.5 rounded-xl flex items-center gap-2 text-[9px] font-black uppercase tracking-widest bg-white/[0.06] border border-white/[0.08] hover:bg-white/[0.12] hover:border-white/[0.15] backdrop-blur-xl transition-all duration-300 shadow-[0_2px_12px_rgba(0,0,0,0.2)] focus:outline-none focus:ring-2 focus:ring-[#E50914]">
+                    <button
+                        ref={qualidadeBtnRef}
+                        data-epg-button="1"
+                        tabIndex={0}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); playSelectSound(); } }}
+                        className={`px-4 py-2.5 rounded-xl flex items-center gap-2 text-[9px] font-black uppercase tracking-widest border backdrop-blur-xl transition-all duration-300 shadow-[0_2px_12px_rgba(0,0,0,0.2)] focus:outline-none focus:ring-2 focus:ring-white/35 ${focusedButtonIndex === 1 ? 'bg-white/[0.12] border-white/[0.2]' : 'bg-white/[0.06] border-white/[0.08] hover:bg-white/[0.12] hover:border-white/[0.15]'}`}
+                    >
                         <MonitorPlay size={13} /> Qualidade
                     </button>
                 </div>

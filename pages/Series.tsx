@@ -21,6 +21,7 @@ const COLS_PER_ROW = 6;
 const Series: React.FC<SeriesProps> = ({ series, seriesByGenre, trendingSeries, onSelectMedia, onPlayMedia }) => {
   const [featured, setFeatured] = useState<Media | null>(null);
   const [filter, setFilter] = useState<string | null>(null);
+  const [backdropUrl, setBackdropUrl] = useState<string>('');
   const [localSeries, setLocalSeries] = useState<Media[] | null>(null);
   const [localSeriesByGenre, setLocalSeriesByGenre] = useState<Map<string, Media[]>>(new Map());
 
@@ -94,12 +95,33 @@ const Series: React.FC<SeriesProps> = ({ series, seriesByGenre, trendingSeries, 
   }, [handleSelect]);
 
   return (
-    <div className="w-full space-y-4 pb-20 animate-fade-in relative">
-      {/* Banner Séries — 100vh (Hero + faixa de logos), mesma lógica da Home */}
+    <div className="relative w-full min-h-screen overflow-hidden">
+      {/* Fundo blur — igual Kids */}
+      {!filter && backdropUrl && (
+        <div className="fixed inset-0 z-0 transition-opacity duration-700">
+          <img
+            src={backdropUrl}
+            alt=""
+            className="w-full h-full object-cover"
+            style={{ filter: 'blur(60px) brightness(0.4)', transform: 'scale(1.15)' }}
+          />
+          <div className="absolute inset-0 bg-black/50" />
+        </div>
+      )}
+
+      <div className="relative z-10 w-full space-y-4 pb-20 animate-fade-in">
+      {/* Banner Séries — card vidro igual Kids */}
       {!filter && (
         <div className="mt-0 relative z-0 w-full flex flex-col" style={{ height: '100vh', minHeight: '100vh' }}>
           <div className="flex-1 min-h-0 overflow-hidden relative">
-            <HeroBanner mediaType="tv" onPlayMedia={onPlayMedia} onSelectMedia={onSelectMedia} dbMedia={effectiveSeries} />
+            <HeroBanner
+              variant="glass"
+              mediaType="tv"
+              onPlayMedia={onPlayMedia}
+              onSelectMedia={onSelectMedia}
+              dbMedia={effectiveSeries}
+              onBackdropChange={(url) => setBackdropUrl(url)}
+            />
           </div>
           <div
             className="w-full flex-shrink-0 flex items-center justify-center py-3"
@@ -129,7 +151,7 @@ const Series: React.FC<SeriesProps> = ({ series, seriesByGenre, trendingSeries, 
                 data-nav-item
                 data-nav-col={0}
                 tabIndex={0}
-                className={`px-5 py-2 rounded-full font-bold text-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#E50914] ${!filter ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white'}`}
+                className={`px-5 py-2 rounded-full font-bold text-sm transition-all focus:outline-none focus:ring-2 focus:ring-white/35 ${!filter ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white'}`}
               >
                 Todos
               </button>
@@ -140,7 +162,7 @@ const Series: React.FC<SeriesProps> = ({ series, seriesByGenre, trendingSeries, 
                 data-nav-item
                 data-nav-col={1}
                 tabIndex={0}
-                className="px-5 py-2 rounded-full font-bold text-sm text-red-500 hover:text-white transition-all focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+                className="px-5 py-2 rounded-full font-bold text-sm text-red-500 hover:text-white transition-all focus:outline-none focus:ring-2 focus:ring-white/35"
               >
                 Limpar Filtro
               </button>
@@ -185,7 +207,7 @@ const Series: React.FC<SeriesProps> = ({ series, seriesByGenre, trendingSeries, 
                   data-nav-col={colInRow}
                   tabIndex={0}
                   onKeyDown={(e) => handleKeySelect(e, s)}
-                  className="focus:outline-none focus:ring-2 focus:ring-[#E50914] rounded-xl"
+                  className="focus:outline-none focus:ring-2 focus:ring-white/35 rounded-xl"
                 >
                   <MediaCard media={s} onClick={() => { playSelectSound(); handleSelect(s); }} />
                 </div>
@@ -221,6 +243,7 @@ const Series: React.FC<SeriesProps> = ({ series, seriesByGenre, trendingSeries, 
             ))}
           </div>
         )}
+      </div>
       </div>
     </div>
   );

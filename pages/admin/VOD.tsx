@@ -1485,7 +1485,7 @@ const VOD: React.FC = () => {
                       type="checkbox"
                       onChange={handleSelectAll}
                       checked={filteredItems.length > 0 && selectedIds.size === filteredItems.length}
-                      className="rounded border-white/20 bg-black/20 text-red-600 focus:ring-offset-0 focus:ring-red-500"
+                      className="rounded border-white/20 bg-black/20 text-red-600 focus:ring-offset-0 focus:ring-white/35"
                     />
                   </th>
                   <th className="px-6 py-4">Mídia</th>
@@ -1508,7 +1508,7 @@ const VOD: React.FC = () => {
                         type="checkbox"
                         checked={selectedIds.has(item.id)}
                         onChange={() => handleSelect(item.id)}
-                        className="rounded border-white/20 bg-black/20 text-red-600 focus:ring-offset-0 focus:ring-red-500"
+                        className="rounded border-white/20 bg-black/20 text-red-600 focus:ring-offset-0 focus:ring-white/35"
                       />
                     </td>
                     <td className="px-6 py-4">

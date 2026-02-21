@@ -27,15 +27,14 @@ async function tmdbGet(path) {
 
 // Séries desejadas pelo usuário com seus TMDB IDs
 const BANNER_SERIES = [
-  { tmdb_id: 1396,   name: 'Breaking Bad' },
-  { tmdb_id: 119051, name: 'Wandinha (Wednesday)' },
+  { tmdb_id: 2288,   name: 'Prison Break' },
   { tmdb_id: 37680,  name: 'Suits' },
+  { tmdb_id: 21510,  name: 'White Collar' },
+  { tmdb_id: 1396,   name: 'Breaking Bad' },
   { tmdb_id: 44217,  name: 'Vikings' },
-  { tmdb_id: 2691,   name: 'Dois Homens e Meio (Two and a Half Men)' },
-  { tmdb_id: 21510,  name: 'Crimes do Colarinho Branco (White Collar)' },
-  { tmdb_id: 46952,  name: 'A Lista Negra (The Blacklist)' },
   { tmdb_id: 1405,   name: 'Dexter' },
-  { tmdb_id: 4604,   name: 'Smallville' },
+  { tmdb_id: 2691,   name: 'Two and a Half Men' },
+  { tmdb_id: 119051, name: 'Wandinha (Wednesday)' },
 ];
 
 async function processSeries(tmdb_id, label) {

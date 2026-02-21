@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
 import { Channel } from '@/types';
 import { getCurrentProgramme, formatTime, getProgrammeProgress } from '@/services/epgService';
 import { playSelectSound } from '@/utils/soundEffects';
@@ -14,20 +14,32 @@ interface ChannelItemProps {
 }
 
 const ChannelItem: React.FC<ChannelItemProps> = memo(({ channel, index, isFocused, isSelected, epgReady, onSelect, onFocus }) => {
+    const btnRef = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        if (isFocused) btnRef.current?.focus();
+    }, [isFocused]);
+
     return (
         <button
+            ref={btnRef}
             data-nav-item
             data-nav-col={index}
             tabIndex={0}
             onClick={() => onSelect(channel)}
             onKeyDown={(e) => {
-                if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); onSelect(channel); }
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    playSelectSound();
+                    onSelect(channel);
+                }
             }}
+            onFocus={() => onFocus(index)}
             onMouseEnter={() => onFocus(index)}
-            className={`w-full group flex items-center gap-3.5 rounded-2xl transition-all duration-300 relative focus:outline-none
+            className={`w-full group flex items-center gap-3.5 rounded-2xl transition-all duration-300 relative focus:outline-none focus:ring-2 focus:ring-white/35 focus:ring-offset-2 focus:ring-offset-black/80
     ${isFocused
-                    ? 'scale-[1.02] z-10'
-                    : 'hover:scale-[1.01]'}`}
+                ? 'scale-[1.02] z-10'
+                : 'hover:scale-[1.01]'}`}
             style={{
                 padding: '12px 14px',
                 background: isFocused

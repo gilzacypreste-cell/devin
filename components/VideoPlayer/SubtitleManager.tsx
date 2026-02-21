@@ -496,10 +496,11 @@ const SubtitleManager: React.FC<SubtitleManagerProps> = ({
     <div className="relative" ref={menuRef}>
       {/* ═══ TRIGGER BUTTON ═══ */}
       <button
+        data-player-control
         onClick={onToggle}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onToggle(); } }}
         tabIndex={0}
-        className={`flex items-center gap-1 px-1 py-1 rounded-lg transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#E50914] ${
+        className={`flex items-center gap-1 px-1 py-1 rounded-lg transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-white/35 ${
           isOpen ? 'bg-white/10 text-white' : activeTrackId ? 'text-red-400 hover:text-red-300' : 'text-white/40 hover:text-red-500'
         }`}
         title="Legendas (C)"
@@ -542,7 +543,7 @@ const SubtitleManager: React.FC<SubtitleManagerProps> = ({
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onSelectTrack(null); onToggle(); } }}
             tabIndex={0}
             data-nav-item
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#E50914] ${
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-all focus:outline-none focus:ring-2 focus:ring-white/35 ${
               !activeTrackId ? 'bg-red-600/20 text-red-400 font-bold' : 'text-white/70 hover:bg-white/10'
             }`}
           >
@@ -563,7 +564,7 @@ const SubtitleManager: React.FC<SubtitleManagerProps> = ({
                       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onSelectTrack(track.id); onToggle(); } }}
                       tabIndex={0}
                       data-nav-item
-                      className={`flex-1 flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#E50914] ${
+                      className={`flex-1 flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-all focus:outline-none focus:ring-2 focus:ring-white/35 ${
                         isActive ? 'bg-red-600/20 text-red-400 font-bold' : 'text-white/70 hover:bg-white/10'
                       }`}
                     >
@@ -597,7 +598,7 @@ const SubtitleManager: React.FC<SubtitleManagerProps> = ({
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); fileInputRef.current?.click(); } }}
             tabIndex={0}
             data-nav-item
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-white/50 hover:bg-white/10 hover:text-white/70 transition-all focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-white/50 hover:bg-white/10 hover:text-white/70 transition-all focus:outline-none focus:ring-2 focus:ring-white/35"
           >
             <Upload className="w-4 h-4" />
             <span>Carregar arquivo .srt / .vtt</span>
@@ -629,7 +630,7 @@ const SubtitleManager: React.FC<SubtitleManagerProps> = ({
                         onUpdateStyle({ fontSize: FONT_SIZES[newIdx] });
                       }}
                       tabIndex={0}
-                      className="w-6 h-6 rounded bg-white/10 flex items-center justify-center text-white/60 hover:bg-white/20 transition-colors focus:outline-none focus:ring-1 focus:ring-[#E50914]"
+                      className="w-6 h-6 rounded bg-white/10 flex items-center justify-center text-white/60 hover:bg-white/20 transition-colors focus:outline-none focus:ring-1 focus:ring-white/35"
                     >
                       <Minus className="w-3 h-3" />
                     </button>
@@ -640,7 +641,7 @@ const SubtitleManager: React.FC<SubtitleManagerProps> = ({
                         onUpdateStyle({ fontSize: FONT_SIZES[newIdx] });
                       }}
                       tabIndex={0}
-                      className="w-6 h-6 rounded bg-white/10 flex items-center justify-center text-white/60 hover:bg-white/20 transition-colors focus:outline-none focus:ring-1 focus:ring-[#E50914]"
+                      className="w-6 h-6 rounded bg-white/10 flex items-center justify-center text-white/60 hover:bg-white/20 transition-colors focus:outline-none focus:ring-1 focus:ring-white/35"
                     >
                       <Plus className="w-3 h-3" />
                     </button>

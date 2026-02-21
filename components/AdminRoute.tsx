@@ -87,7 +87,7 @@ const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                   placeholder="Senha do admin..."
                   autoFocus
                   className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 pr-10 text-white
-                           focus:outline-none focus:border-red-600/50 focus:ring-1 focus:ring-red-600/50
+                           focus:outline-none focus:border-white/35 focus:ring-1 focus:ring-white/35
                            transition-all placeholder:text-white/20"
                 />
                 <button

@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Media, CastMember, Episode, Season, SimilarSeries } from '../types';
+import { Media, CastMember, Episode, Season } from '../types';
 import {
   fetchSeriesDetail,
   fetchMovieDetail,
   fetchSeriesCredits,
   fetchSeasonEpisodes,
-  fetchSimilarSeries,
   fetchSeriesProviders,
   getImageUrl,
   getLogo,
@@ -19,6 +18,7 @@ import {
 } from '../services/supabaseService';
 import { userService } from '../services/userService';
 import { playSelectSound, playBackSound } from '../utils/soundEffects';
+import { useSpatialNav } from '../hooks/useSpatialNavigation';
 import {
   Play,
   ArrowLeft,
@@ -26,12 +26,17 @@ import {
   Check,
   Clock,
   Star,
-  Calendar,
   Film,
   Tv,
   Users,
   ChevronDown,
   X,
+  Globe,
+  Building2,
+  MapPin,
+  Languages,
+  DollarSign,
+  ExternalLink,
 } from 'lucide-react';
 
 interface DetailsProps {
@@ -41,7 +46,17 @@ interface DetailsProps {
 }
 
 /* ------------------------------------------------------------------ */
-/*  VisionOS Premium Glass Helper                                      */
+/*  Helpers                                                            */
+/* ------------------------------------------------------------------ */
+const formatCurrency = (n: number) => {
+  if (n >= 1e9) return `$${(n / 1e9).toFixed(1)}B`;
+  if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
+  if (n >= 1e3) return `$${(n / 1e3).toFixed(1)}K`;
+  return `$${n}`;
+};
+
+/* ------------------------------------------------------------------ */
+/*  Vision Pro / visionOS Glass Helpers                                 */
 /* ------------------------------------------------------------------ */
 const visionGlass = (opacity = 0.05, blur = 50.0) => ({
   background: `rgba(255, 255, 255, ${opacity})`,
@@ -51,12 +66,59 @@ const visionGlass = (opacity = 0.05, blur = 50.0) => ({
   boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
 });
 
+/** Vision Pro: container único em cápsula com vidro fosco */
+const visionProCapsule = {
+  background: 'rgba(255, 255, 255, 0.07)',
+  backdropFilter: 'blur(60px) saturate(1.4)',
+  WebkitBackdropFilter: 'blur(60px) saturate(1.4)',
+  border: '1px solid rgba(255, 255, 255, 0.12)',
+  boxShadow: '0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1)',
+};
+
+/** Vision Pro Premium: Assistir — vidro fosco, pill compacta */
+const visionProAssistir = {
+  background: 'rgba(255, 255, 255, 0.12)',
+  backdropFilter: 'blur(24px) saturate(1.8)',
+  WebkitBackdropFilter: 'blur(24px) saturate(1.8)',
+  border: '1px solid rgba(255, 255, 255, 0.18)',
+  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 12px rgba(0,0,0,0.15)',
+};
+
+/** Vision Pro: botões secundários circulares — vidro fosco translúcido */
+const visionProSecondary = {
+  background: 'rgba(255, 255, 255, 0.06)',
+  backdropFilter: 'blur(50px)',
+  WebkitBackdropFilter: 'blur(50px)',
+  border: '1px solid rgba(255, 255, 255, 0.12)',
+  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08)',
+};
+
 const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
+  const { setPosition, setCircularV, setCircularH } = useSpatialNav();
+
+  // TV Box: wrap vertical e horizontal para setas funcionarem em todas as direções
+  useEffect(() => {
+    setCircularV(true);
+    setCircularH(true);
+    return () => {
+      setCircularV(false);
+      setCircularH(false);
+    };
+  }, [setCircularV, setCircularH]);
+
+  const handleBackClick = useCallback(() => {
+    playBackSound();
+    onBackRef.current?.();
+    window.dispatchEvent(new CustomEvent('redx-details-back'));
+    (window as any).__redxBackFromDetails?.();
+  }, []);
+
   /* ───── state ───── */
   const [detail, setDetail] = useState<any>(null);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [cast, setCast] = useState<CastMember[]>([]);
-  const [similar, setSimilar] = useState<SimilarSeries[]>([]);
   const [trailerKey, setTrailerKey] = useState<string | null>(null);
   const [showTrailer, setShowTrailer] = useState(false);
 
@@ -83,17 +145,15 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
     const load = async () => {
       setLoading(true);
       try {
-        const [det, cred, sim, prov, logo, trailer] = await Promise.all([
+        const [det, cred, prov, logo, trailer] = await Promise.all([
           isSeries ? fetchSeriesDetail(tmdbId) : fetchMovieDetail(tmdbId),
           fetchSeriesCredits(tmdbId, isSeries ? 'series' : 'movie'),
-          fetchSimilarSeries(tmdbId, isSeries ? 'series' : 'movie'),
           fetchSeriesProviders(tmdbId, isSeries ? 'series' : 'movie'),
           getLogo(tmdbId, isSeries ? 'series' : 'movie'),
           getTrailer(tmdbId, isSeries ? 'series' : 'movie'),
         ]);
         setDetail(det);
         setCast(cred.cast?.slice(0, 12) || []);
-        setSimilar(sim?.slice(0, 12) || []);
         setLogoUrl(logo || null);
         setTrailerKey(trailer || media.trailer_key || null);
 
@@ -187,6 +247,16 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
   const genres = detail?.genres?.map((g: any) => g.name) || media.genre || [];
   const runtime = detail?.runtime ? `${Math.floor(detail.runtime / 60)}h ${detail.runtime % 60}m` : media.duration;
   const tagline = detail?.tagline || '';
+  const originalTitle = detail?.original_title || detail?.original_name || '';
+  const status = detail?.status || '';
+  const productionCompanies = detail?.production_companies || [];
+  const productionCountries = detail?.production_countries || [];
+  const spokenLanguages = detail?.spoken_languages || [];
+  const budget = detail?.budget ? formatCurrency(detail.budget) : null;
+  const revenue = detail?.revenue ? formatCurrency(detail.revenue) : null;
+  const imdbId = detail?.imdb_id || '';
+  const voteCount = detail?.vote_count ?? 0;
+  const homepage = detail?.homepage || '';
 
   /* ───── keyboard ───── */
   useEffect(() => {
@@ -194,13 +264,20 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
       if (e.key === 'Escape' || e.key === 'Backspace') {
         if (showTrailer) { setShowTrailer(false); return; }
         if (seasonDropdown) { setSeasonDropdown(false); return; }
-        playBackSound();
-        onBack();
+        handleBackClick();
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [onBack, showTrailer, seasonDropdown]);
+  }, [handleBackClick, showTrailer, seasonDropdown]);
+
+  /* ───── foco inicial no Assistir ao terminar loading ───── */
+  useEffect(() => {
+    if (!loading) {
+      const t = setTimeout(() => setPosition(1, 0), 100);
+      return () => clearTimeout(t);
+    }
+  }, [loading, setPosition]);
 
   /* ───── loading ───── */
   if (loading) {
@@ -213,6 +290,28 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
 
   return (
     <div ref={scrollRef} className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-black text-white font-sans selection:bg-white/20">
+      {/* Back button — dentro do componente para garantir que o click funcione */}
+      <button
+        type="button"
+        onClick={handleBackClick}
+        onPointerDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            handleBackClick();
+          }
+        }}
+        className="fixed top-8 left-8 z-[9999] w-14 h-14 rounded-full flex items-center justify-center cursor-pointer transition-all hover:scale-110 active:scale-95 focus:outline-none focus:ring-2 focus:ring-white/50 border border-white/10 hover:bg-white/10 bg-black/40 backdrop-blur-xl pointer-events-auto"
+        aria-label="Voltar"
+        data-nav-back
+        data-nav-item
+        data-nav-col="0"
+        data-nav-row="0"
+        tabIndex={0}
+      >
+        <ArrowLeft size={24} className="group-hover:-translate-x-1 transition-transform" />
+      </button>
+
       {/* ══════ HERO BACKDROP ══════ */}
       <div className="relative w-full h-[85vh] min-h-[600px]">
         {/* Background image */}
@@ -250,17 +349,6 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
           )}
         </AnimatePresence>
 
-        {/* Back button */}
-        <motion.button
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          onClick={() => { playBackSound(); onBack(); }}
-          className="absolute top-8 left-8 z-30 w-14 h-14 rounded-full flex items-center justify-center cursor-pointer transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-white border border-white/10 hover:bg-white/10 group"
-          style={visionGlass(0.1, 40)}
-        >
-          <ArrowLeft size={24} className="group-hover:-translate-x-1 transition-transform" />
-        </motion.button>
-
         {/* ══════ HERO CONTENT ══════ */}
         <div className="absolute bottom-0 left-0 right-0 z-10 px-8 md:px-16 pb-16">
           <motion.div
@@ -269,12 +357,12 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             className="max-w-4xl"
           >
-            {/* Logo or title */}
+            {/* Logo or title — 30% menor */}
             {logoUrl ? (
               <img
                 src={logoUrl}
                 alt={title}
-                className="max-h-[120px] max-w-[500px] w-auto object-contain drop-shadow-2xl mb-8 origin-left"
+                className="max-h-[84px] max-w-[350px] w-auto object-contain drop-shadow-2xl mb-8 origin-left"
               />
             ) : (
               <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-white drop-shadow-2xl mb-8 text-balance leading-tight">
@@ -295,11 +383,6 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
                 <div className="flex items-center gap-2 px-4 py-2 rounded-lg border border-white/10" style={visionGlass(0.1, 20)}>
                   <Star size={16} className="text-yellow-500" fill="currentColor" />
                   <span className="text-base font-bold text-white">{rating}</span>
-                </div>
-              )}
-              {year && (
-                <div className="px-4 py-2 rounded-lg border border-white/10 text-sm font-medium text-white/90" style={visionGlass(0.05, 20)}>
-                  {year}
                 </div>
               )}
               {runtime && !isSeries && (
@@ -334,53 +417,56 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
               </div>
             )}
 
-            {/* Buttons */}
-            <div className="flex items-center gap-4">
-              {/* Play button */}
+            {/* Botões pequenos — VisionOS vidro fosco + ícones */}
+            <div
+              className="flex items-center gap-2 flex-wrap"
+              data-nav-row="1"
+            >
+              {/* Assistir */}
               <button
                 onClick={() => { playSelectSound(); onPlay(); }}
-                className="flex items-center gap-3 px-10 py-4 rounded-xl bg-[#E50914] text-white font-bold text-lg
-                  hover:bg-[#ff0f1f] hover:scale-[1.02] active:scale-95
-                  transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-[#E50914]/30 shadow-2xl shadow-red-900/20"
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playSelectSound(); onPlay(); } }}
+                className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-white font-semibold text-[10px]
+                  hover:bg-white/20 active:scale-[0.98] transition-all duration-300
+                  focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
+                style={visionProAssistir}
+                data-nav-item
+                data-nav-col="0"
               >
-                <Play size={24} fill="white" /> Assistir
+                <Play size={12} fill="currentColor" className="shrink-0" />
+                <span>Assistir</span>
               </button>
 
-              {/* Trailer */}
-              {trailerKey && (
-                <button
-                  onClick={() => { playSelectSound(); setShowTrailer(true); }}
-                  className="flex items-center gap-2 px-8 py-4 rounded-xl font-bold text-base text-white
-                    hover:bg-white/10 hover:scale-[1.02] active:scale-95 transition-all duration-300
-                    focus:outline-none focus:ring-2 focus:ring-white/50 border border-white/10"
-                  style={visionGlass(0.1, 30)}
-                >
-                  <Film size={20} /> Trailer
-                </button>
-              )}
-
-              {/* Watchlist */}
+              {/* Adicionar à lista */}
               <button
                 onClick={() => { playSelectSound(); toggleWatchlist(); }}
-                className={`w-14 h-14 flex items-center justify-center rounded-xl transition-all duration-300
-                  hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-white/50 border
-                  ${inWatchlist ? 'bg-white/20 border-white/40 text-white' : 'text-white/60 border-white/10 hover:bg-white/10'}`}
-                style={visionGlass(0.05, 30)}
-                title={inWatchlist ? 'Remover da Lista' : 'Minha Lista'}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playSelectSound(); toggleWatchlist(); } }}
+                className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-semibold text-[10px] shrink-0 transition-all duration-300
+                  hover:bg-white/15 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent
+                  ${inWatchlist ? 'text-white' : 'text-white/90 hover:text-white'}`}
+                style={visionProSecondary}
+                title={inWatchlist ? 'Remover da Lista' : 'Adicionar à lista'}
+                data-nav-item
+                data-nav-col="1"
               >
-                {inWatchlist ? <Check size={24} /> : <Plus size={24} />}
+                {inWatchlist ? <Check size={12} strokeWidth={2.5} /> : <Plus size={12} strokeWidth={2} />}
+                <span>{inWatchlist ? 'Na Lista' : 'Adicionar'}</span>
               </button>
 
-              {/* Watch Later */}
+              {/* Assistir mais tarde */}
               <button
                 onClick={() => { playSelectSound(); toggleWatchLater(); }}
-                className={`w-14 h-14 flex items-center justify-center rounded-xl transition-all duration-300
-                  hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-white/50 border
-                  ${inWatchLater ? 'bg-white/20 border-white/40 text-white' : 'text-white/60 border-white/10 hover:bg-white/10'}`}
-                style={visionGlass(0.05, 30)}
-                title={inWatchLater ? 'Remover de Ver Depois' : 'Ver Depois'}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playSelectSound(); toggleWatchLater(); } }}
+                className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-semibold text-[10px] shrink-0 transition-all duration-300
+                  hover:bg-white/15 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent
+                  ${inWatchLater ? 'text-white' : 'text-white/90 hover:text-white'}`}
+                style={visionProSecondary}
+                title={inWatchLater ? 'Remover de Ver Depois' : 'Assistir mais tarde'}
+                data-nav-item
+                data-nav-col="2"
               >
-                {inWatchLater ? <Check size={24} /> : <Clock size={24} />}
+                {inWatchLater ? <Check size={12} strokeWidth={2.5} /> : <Clock size={12} strokeWidth={2} />}
+                <span>{inWatchLater ? 'Adicionado' : 'Ver Depois'}</span>
               </button>
             </div>
           </motion.div>
@@ -394,15 +480,124 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.2, duration: 0.6 }}
-          className="mx-8 md:mx-16 p-10 rounded-[2rem] relative overflow-hidden backdrop-blur-3xl"
-          style={visionGlass(0.03, 60)}
+          className="mx-8 md:mx-16 p-10 rounded-[2rem] relative overflow-hidden"
+          style={{
+            ...visionGlass(0.04, 60),
+            boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06)',
+          }}
         >
-          <div className="flex items-center gap-4 mb-6 opacity-60">
+          <div className="flex items-center gap-4 mb-6">
             <h3 className="text-xs uppercase font-black tracking-[0.4em] text-white/50">Sinopse</h3>
             <div className="h-px flex-1 bg-white/10" />
           </div>
           <p className="text-lg md:text-xl text-white/80 leading-relaxed font-light">{overview || 'Nenhuma descrição disponível.'}</p>
         </motion.section>
+
+        {/* Informações TMDB — VisionOS Premium */}
+        {(originalTitle || status || productionCompanies.length > 0 || productionCountries.length > 0 || spokenLanguages.length > 0 || budget || revenue || imdbId || homepage) && (
+          <motion.section
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.25, duration: 0.6 }}
+            className="mx-8 md:mx-16 mt-8 p-10 rounded-[2rem] relative overflow-hidden"
+            style={{
+              ...visionGlass(0.04, 60),
+              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06)',
+            }}
+          >
+            <div className="flex items-center gap-4 mb-8">
+              <h3 className="text-xs uppercase font-black tracking-[0.4em] text-white/50">Informações</h3>
+              <div className="h-px flex-1 bg-white/10" />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-white/80">
+              {originalTitle && originalTitle !== title && (
+                <div className="flex items-start gap-3">
+                  <Film size={18} className="text-white/40 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Título original</p>
+                    <p className="text-sm font-medium">{originalTitle}</p>
+                  </div>
+                </div>
+              )}
+              {status && (
+                <div className="flex items-start gap-3">
+                  <Clock size={18} className="text-white/40 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Status</p>
+                    <p className="text-sm font-medium capitalize">{status.replace(/_/g, ' ')}</p>
+                  </div>
+                </div>
+              )}
+              {productionCompanies.length > 0 && (
+                <div className="flex items-start gap-3 md:col-span-2">
+                  <Building2 size={18} className="text-white/40 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-white/40 mb-1">Produção</p>
+                    <p className="text-sm font-medium">{productionCompanies.map((c: any) => c.name).join(', ')}</p>
+                  </div>
+                </div>
+              )}
+              {productionCountries.length > 0 && (
+                <div className="flex items-start gap-3">
+                  <MapPin size={18} className="text-white/40 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Países</p>
+                    <p className="text-sm font-medium">{productionCountries.map((c: any) => c.name).join(', ')}</p>
+                  </div>
+                </div>
+              )}
+              {spokenLanguages.length > 0 && (
+                <div className="flex items-start gap-3">
+                  <Languages size={18} className="text-white/40 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Idiomas</p>
+                    <p className="text-sm font-medium">{spokenLanguages.map((l: any) => l.english_name || l.name).join(', ')}</p>
+                  </div>
+                </div>
+              )}
+              {!isSeries && budget && (
+                <div className="flex items-start gap-3">
+                  <DollarSign size={18} className="text-white/40 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Orçamento</p>
+                    <p className="text-sm font-medium">{budget}</p>
+                  </div>
+                </div>
+              )}
+              {!isSeries && revenue && (
+                <div className="flex items-start gap-3">
+                  <DollarSign size={18} className="text-white/40 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Bilheteria</p>
+                    <p className="text-sm font-medium">{revenue}</p>
+                  </div>
+                </div>
+              )}
+              {imdbId && (
+                <a
+                  href={`https://www.imdb.com/title/${imdbId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 text-white/70 hover:text-white transition-colors"
+                >
+                  <ExternalLink size={16} />
+                  <span className="text-sm font-medium">IMDb</span>
+                </a>
+              )}
+              {homepage && (
+                <a
+                  href={homepage}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 text-white/70 hover:text-white transition-colors"
+                >
+                  <Globe size={16} />
+                  <span className="text-sm font-medium truncate max-w-[200px]">Site oficial</span>
+                </a>
+              )}
+            </div>
+          </motion.section>
+        )}
 
         {/* ══════ SEASONS & EPISODES (Series only) ══════ */}
         {isSeries && seasons.length > 0 && (
@@ -517,44 +712,6 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
                   <p className="text-white/30 font-bold uppercase tracking-[0.2em] text-xs">Nenhum episódio disponível</p>
                 </div>
               )}
-            </div>
-          </motion.section>
-        )}
-
-        {/* ══════ SIMILAR TITLES ══════ */}
-        {similar.length > 0 && (
-          <motion.section
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.4, duration: 0.6 }}
-            className="mx-8 md:mx-16 mt-8 p-10 rounded-[2rem] overflow-hidden"
-            style={visionGlass(0.03, 60)}
-          >
-            <h2 className="text-xl md:text-2xl font-bold tracking-tight text-white/90 mb-8">Relacionados</h2>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-6">
-              {similar.slice(0, 5).map(item => (
-                <div
-                  key={item.id}
-                  className="flex flex-col gap-3 group cursor-pointer"
-                  onClick={() => { /* Navigation placeholder */ }}
-                >
-                  <div className="relative aspect-[2/3] rounded-2xl overflow-hidden transition-all duration-500 group-hover:scale-105 group-hover:-translate-y-2 shadow-xl group-hover:shadow-2xl border border-white/5">
-                    {item.poster_path ? (
-                      <img
-                        src={getImageUrl(item.poster_path, 'w500')}
-                        alt={item.name || item.title}
-                        className="w-full h-full object-cover"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-white/5 flex items-center justify-center text-white/10">
-                        <Film size={24} />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
             </div>
           </motion.section>
         )}

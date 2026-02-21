@@ -1,12 +1,12 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Media } from '../types';
-import { Play, Info } from 'lucide-react';
+import { Play, Info, Plus, Clock } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import MediaRow from '../components/MediaRow';
 import { playSelectSound } from '../utils/soundEffects';
 import { getAllMovies, getAllSeries } from '../services/supabaseService';
-import { getLogo, getMediaDetailsByID } from '../services/tmdb';
+import { getMediaDetailsByID } from '../services/tmdb';
 
 interface KidsProps {
   movies: Media[];
@@ -81,7 +81,7 @@ const Kids: React.FC<KidsProps> = ({ movies, series = [], onSelectMedia, onPlayM
 
   // Filtrar conteúdo kids-friendly (animação, família, comédia, aventura, fantasia, infantil)
   const kidsGenres = useMemo(() => ['Animação', 'Animation', 'Família', 'Family', 'Comédia', 'Comedy', 'Kids', 'Aventura', 'Adventure', 'Fantasia', 'Fantasy', 'Infantil'], []);
-  
+
   const kidsContent = useMemo(() => {
     const filtered = allContent.filter(m => {
       if (!m.genre || !Array.isArray(m.genre)) return false;
@@ -162,10 +162,6 @@ const Kids: React.FC<KidsProps> = ({ movies, series = [], onSelectMedia, onPlayM
   const heroMovie = heroItems[heroIndex];
   const heroBackdropUrl = heroMovie?.backdrop || heroMovie?.poster || '';
 
-  // Estrelas do rating
-  const heroRating = heroMovie ? (typeof heroMovie.rating === 'number' ? heroMovie.rating : parseFloat(String(heroMovie.rating || '0'))) : 0;
-  const heroStars = Array.from({ length: 5 }, (_, i) => i < Math.round((heroRating / 10) * 5));
-
   const handleSelect = useCallback((m: Media) => onSelectMedia(m), [onSelectMedia]);
 
   return (
@@ -215,17 +211,17 @@ const Kids: React.FC<KidsProps> = ({ movies, series = [], onSelectMedia, onPlayM
                 transition={{ duration: 0.8 }}
                 className="absolute inset-0"
               >
-                {/* Backdrop */}
+                {/* Backdrop — mesma lógica Home: object-top object-left */}
                 <div className="absolute inset-0 w-full h-full">
                   <img
                     src={heroMovie.backdrop || heroMovie.poster}
                     alt={heroMovie.title}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-top object-left"
                     loading="eager"
                   />
                 </div>
 
-                {/* Trailer YouTube (aparece após 5s) */}
+                {/* Trailer YouTube (aparece após 5s) — mesma lógica Home: top-0 */}
                 {showTrailer && trailerKey && (
                   <motion.div
                     initial={{ opacity: 0 }}
@@ -235,7 +231,7 @@ const Kids: React.FC<KidsProps> = ({ movies, series = [], onSelectMedia, onPlayM
                   >
                     <iframe
                       title={`Trailer ${heroMovie.title}`}
-                      className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[177.78vh] h-[56.25vw] min-w-full min-h-full pointer-events-none"
+                      className="absolute top-0 left-1/2 -translate-x-1/2 w-[177.78vh] h-[56.25vw] min-w-full min-h-full pointer-events-none"
                       src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&showinfo=0&rel=0&loop=1&playlist=${trailerKey}&modestbranding=1&iv_load_policy=3&disablekb=1`}
                       frameBorder="0"
                       allow="autoplay; encrypted-media"
@@ -248,15 +244,15 @@ const Kids: React.FC<KidsProps> = ({ movies, series = [], onSelectMedia, onPlayM
                 <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/40 to-transparent z-20" />
                 <div className="absolute inset-0 bg-linear-to-t from-black via-transparent to-transparent z-20" />
 
-                {/* ═══ CARD GLASS VISIONOS ═══ */}
+                {/* ═══ CARD GLASS — mesma lógica Home: sem release, botão vidro, mesma posição ═══ */}
                 <motion.div
                   initial={{ y: 40, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
                   transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute bottom-[14%] left-8 md:left-12 z-30 w-[380px] max-w-[90vw]"
+                  className="absolute bottom-[calc(14%-1cm)] left-12 z-30 w-[304px] max-w-[72vw]"
                 >
                   <div
-                    className="rounded-3xl border border-white/[0.12] p-7 flex flex-col items-center text-center gap-4"
+                    className="rounded-3xl border border-white/[0.12] p-5 flex flex-col items-center text-center gap-3"
                     style={{
                       background: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.03) 100%)',
                       backdropFilter: 'blur(40px) saturate(1.6)',
@@ -264,60 +260,31 @@ const Kids: React.FC<KidsProps> = ({ movies, series = [], onSelectMedia, onPlayM
                       boxShadow: '0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1)',
                     }}
                   >
-                    {/* Logo ou Título */}
+                    {/* Logo ou Título — sem release */}
                     <motion.div
                       initial={{ scale: 0.9, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
                       transition={{ delay: 0.2, duration: 0.7 }}
-                      className="w-full flex justify-center min-h-[60px]"
+                      className="w-full flex flex-col items-center gap-1"
                     >
                       {logoUrl ? (
                         <img
                           src={logoUrl}
                           alt={heroMovie.title}
-                          className="max-h-[80px] max-w-[300px] w-auto object-contain drop-shadow-[0_4px_20px_rgba(0,0,0,0.6)]"
+                          className="max-h-[35px] max-w-[160px] w-auto object-contain drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)]"
                         />
                       ) : (
-                        <h2 className="text-2xl md:text-3xl font-black text-white drop-shadow-2xl leading-tight">
+                        <h2 className="text-lg font-black text-white drop-shadow-2xl leading-tight tracking-wide uppercase">
                           {heroMovie.title}
                         </h2>
                       )}
                     </motion.div>
 
-                    {/* Estrelas + Tipo */}
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ delay: 0.35, duration: 0.6 }}
-                      className="flex items-center gap-2"
-                    >
-                      <div className="flex gap-0.5">
-                        {heroStars.map((filled, i) => (
-                          <span key={i} className={`text-sm ${filled ? 'text-white' : 'text-white/25'}`}>★</span>
-                        ))}
-                      </div>
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.15em] text-white/50">
-                        {heroMovie.type === 'series' ? 'Série' : 'Filme'}
-                      </span>
-                    </motion.div>
-
-                    {/* Descrição */}
-                    {heroMovie.description && (
-                      <motion.p
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.45, duration: 0.7 }}
-                        className="text-white/70 text-[13px] leading-relaxed line-clamp-3 max-w-[320px]"
-                      >
-                        {heroMovie.description}
-                      </motion.p>
-                    )}
-
-                    {/* Botões Glass */}
+                    {/* Botões vidro — Assistir + Plus + Clock + Info (igual Home) */}
                     <motion.div
                       initial={{ y: 10, opacity: 0 }}
                       animate={{ y: 0, opacity: 1 }}
-                      transition={{ delay: 0.6, duration: 0.6 }}
+                      transition={{ delay: 0.5, duration: 0.6 }}
                       className="flex items-center gap-3 w-full mt-1"
                       data-nav-row={0}
                     >
@@ -325,39 +292,66 @@ const Kids: React.FC<KidsProps> = ({ movies, series = [], onSelectMedia, onPlayM
                         tabIndex={0}
                         data-nav-item
                         data-nav-col={0}
-                        className="flex-1 flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl
-                          bg-white/90 text-black font-bold text-sm
-                          shadow-[0_4px_16px_rgba(0,0,0,0.25)]
-                          hover:bg-white hover:scale-[1.03] active:scale-95
+                        className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl font-bold text-xs
+                          bg-white/[0.08] border border-white/[0.15] backdrop-blur-md text-white
+                          hover:bg-white/[0.15] hover:border-white/[0.25] hover:scale-[1.02] active:scale-95
                           transition-all duration-200 outline-none
-                          focus-visible:ring-2 focus-visible:ring-white focus-visible:scale-[1.03]"
+                          focus-visible:ring-2 focus-visible:ring-white/35 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
                         onClick={() => {
                           playSelectSound();
                           onPlayMedia ? onPlayMedia(heroMovie) : onSelectMedia(heroMovie);
                         }}
                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); onPlayMedia ? onPlayMedia(heroMovie) : onSelectMedia(heroMovie); } }}
                       >
-                        <Play size={15} fill="black" /> Assistir
+                        <Play size={16} fill="currentColor" /> Assistir
                       </button>
 
                       <button
                         tabIndex={0}
                         data-nav-item
                         data-nav-col={1}
-                        className="flex-1 flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl
-                          border border-white/20 text-white font-bold text-sm
-                          hover:bg-white/15 hover:scale-[1.03] active:scale-95
+                        className="w-9 h-9 flex items-center justify-center rounded-full
+                          bg-black/70 text-white border border-white/20
+                          hover:bg-black/90 hover:scale-110 active:scale-95
                           transition-all duration-200 outline-none
-                          focus-visible:ring-2 focus-visible:ring-white focus-visible:scale-[1.03]"
-                        style={{
-                          background: 'rgba(255,255,255,0.08)',
-                          backdropFilter: 'blur(20px)',
-                          WebkitBackdropFilter: 'blur(20px)',
-                        }}
+                          focus-visible:ring-2 focus-visible:ring-white focus-visible:scale-110"
+                        title="Minha Lista"
+                        onClick={() => { playSelectSound(); }}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); } }}
+                      >
+                        <Plus size={15} strokeWidth={2.5} />
+                      </button>
+
+                      <button
+                        tabIndex={0}
+                        data-nav-item
+                        data-nav-col={2}
+                        className="w-9 h-9 flex items-center justify-center rounded-full
+                          bg-black/70 text-white border border-white/20
+                          hover:bg-black/90 hover:scale-110 active:scale-95
+                          transition-all duration-200 outline-none
+                          focus-visible:ring-2 focus-visible:ring-white focus-visible:scale-110"
+                        title="Assistir Depois"
+                        onClick={() => { playSelectSound(); }}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); } }}
+                      >
+                        <Clock size={15} strokeWidth={2} />
+                      </button>
+
+                      <button
+                        tabIndex={0}
+                        data-nav-item
+                        data-nav-col={3}
+                        className="w-9 h-9 flex items-center justify-center rounded-full
+                          bg-black/70 text-white border border-white/20
+                          hover:bg-black/90 hover:scale-110 active:scale-95
+                          transition-all duration-200 outline-none
+                          focus-visible:ring-2 focus-visible:ring-white focus-visible:scale-110"
+                        title="Detalhes"
                         onClick={() => { playSelectSound(); onSelectMedia(heroMovie); }}
                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); onSelectMedia(heroMovie); } }}
                       >
-                        <Info size={15} /> Detalhes
+                        <Info size={15} strokeWidth={2} />
                       </button>
                     </motion.div>
                   </div>

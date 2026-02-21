@@ -7,7 +7,7 @@
 let lastNavTime = 0;
 let lastVerticalNavTime = 0;
 const NAV_DEBOUNCE_MS = 120; // ms entre navegações (horizontal)
-const NAV_VERTICAL_DEBOUNCE_MS = 220; // ms entre seta cima/baixo (evita pular linhas)
+const NAV_VERTICAL_DEBOUNCE_MS = 120; // ms entre seta cima/baixo (responsivo, evita pular linhas)
 
 /**
  * Retorna true se o evento de navegação deve ser processado.

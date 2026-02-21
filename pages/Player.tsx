@@ -6,7 +6,6 @@ import { getTrailer, fetchSeriesCredits, getLogo, getImageUrl } from '../service
 import { userService } from '../services/userService';
 import { getStreamUrl } from '../services/streamService';
 import { useSpatialNav } from '../hooks/useSpatialNavigation';
-import { isNativePlatform, playNative } from '../services/nativePlayerService';
 import SubtitleManager, { SubtitleOverlay, useSubtitles } from '../components/VideoPlayer/SubtitleManager';
 import { getBufferPreloadManager } from '../services/bufferPreloadService';
 
@@ -30,49 +29,17 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
     return () => setEnabled(true);
   }, [setEnabled]);
 
-  // ═══ VINHETA / INTRO — só exibe uma vez por sessão ═══
-  // DEVE ser declarado ANTES do useEffect que referencia showIntro
+
+  // ═══ VINHETA / INTRO ═══
   const [showIntro, setShowIntro] = useState(true);
   const introVideoRef = useRef<HTMLVideoElement | null>(null);
-
-  // ═══ EXOPLAYER NATIVO — Fire Stick / TV Box ═══
-  // Se estiver no Capacitor e tiver URL de stream (não YouTube), usar ExoPlayer nativo
-  // IMPORTANTE: Aguarda a vinheta terminar antes de abrir o player nativo
-  const nativeLaunchedRef = useRef(false);
-  useEffect(() => {
-    if (nativeLaunchedRef.current) return;
-    if (showIntro) return; // Esperar vinheta terminar
-    const url = media.stream_url;
-    if (!url || url.includes('youtube') || url.includes('youtu.be')) return;
-    if (!isNativePlatform()) return;
-
-    nativeLaunchedRef.current = true;
-    console.log('[Player] Abrindo ExoPlayer nativo para:', url.substring(0, 80));
-
-    // Buscar progresso salvo para retomar
-    const tmdbId = media.tmdb_id || media.id;
-    userService.getProgress(tmdbId).then(savedSec => {
-      const startPos = savedSec > 10 ? savedSec : 0;
-
-      playNative(url, media.title, startPos).then(finalPos => {
-        console.log('[Player] ExoPlayer fechou, posição:', finalPos);
-        // Salvar progresso final
-        if (finalPos > 10 && tmdbId) {
-          userService.saveProgress(tmdbId, media.type, finalPos).catch(() => { });
-        }
-        onClose();
-      });
-    }).catch(() => {
-      playNative(url, media.title, 0).then(() => onClose());
-    });
-  }, [showIntro, media.stream_url, media.title, media.tmdb_id, media.id, media.type, onClose]);
 
   // ═══ ESTADOS ═══
   const [showControls, setShowControls] = useState(true);
   const [fallbackTrailer, setFallbackTrailer] = useState<string | null>(null);
   const [loadingFallback, setLoadingFallback] = useState(false);
   const [isPlaying, setIsPlaying] = useState(true);
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMuted] = useState(true); // true inicial para autoplay funcionar
   const [savedProgress, setSavedProgress] = useState<number>(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -307,8 +274,9 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
           v.load();
           v.play().then(() => {
             v.muted = false;
+            v.volume = 1;
             setIsMuted(false);
-            setVolume(v.volume);
+            setVolume(1);
           }).catch(() => { });
         }
       }, delay);
@@ -405,6 +373,19 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
       if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
     };
   }, [resetControls]);
+
+  // Focar primeiro controle quando controles ficam visíveis (D-pad / TV Box)
+  useEffect(() => {
+    if (!showControls) return;
+    const t = setTimeout(() => {
+      const first = containerRef.current?.querySelector<HTMLElement>('[data-player-control]');
+      const active = document.activeElement as HTMLElement;
+      if (first && !active?.hasAttribute?.('data-player-control')) {
+        first.focus();
+      }
+    }, 100);
+    return () => clearTimeout(t);
+  }, [showControls]);
 
 
 
@@ -506,8 +487,19 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
   }, [nextEpisode, onPlayNext, media.type, handleClose]);
 
   // ═══════════════════════════════════════════════════════
-  // 5. KEYBOARD — Atalhos (Espaço, ←→, F, M, ↑↓, Esc)
+  // 5. KEYBOARD — Atalhos + Navegação D-pad entre controles
   // ═══════════════════════════════════════════════════════
+  const navigatePlayerControls = useCallback((dir: 'prev' | 'next') => {
+    const list = containerRef.current?.querySelectorAll<HTMLElement>('[data-player-control]');
+    if (!list?.length) return false;
+    const arr = Array.from(list);
+    const idx = arr.indexOf(document.activeElement as HTMLElement);
+    if (idx < 0) return false;
+    const nextIdx = dir === 'next' ? (idx + 1) % arr.length : (idx - 1 + arr.length) % arr.length;
+    arr[nextIdx]?.focus();
+    return true;
+  }, []);
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape' || e.key === 'Backspace') {
@@ -520,6 +512,25 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
         handleClose();
         return;
       }
+
+      // Navegação D-pad entre controles (quando um controle está focado)
+      const active = document.activeElement as HTMLElement;
+      const isControlFocused = showControls && containerRef.current?.contains(active) && active?.hasAttribute?.('data-player-control');
+      if (isControlFocused) {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          if (navigatePlayerControls('next')) {
+            e.preventDefault();
+            return;
+          }
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          if (navigatePlayerControls('prev')) {
+            e.preventDefault();
+            return;
+          }
+        }
+      }
+
       if (!videoRef.current) return;
       switch (e.key) {
         case 'Enter':
@@ -571,7 +582,7 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [handleClose, toggleFullscreen, toggleMute, adjustVolume, showSubtitleMenu, showNextEpisode, nextEpisode, onPlayNext, cancelNextEpisode]);
+  }, [handleClose, toggleFullscreen, toggleMute, adjustVolume, showSubtitleMenu, showNextEpisode, nextEpisode, onPlayNext, cancelNextEpisode, showControls, navigatePlayerControls]);
 
   const handleTimeUpdate = useCallback(() => {
     if (videoRef.current) {
@@ -592,8 +603,9 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
     }
     v.play().then(() => {
       v.muted = false;
+      v.volume = 1;
       setIsMuted(false);
-      setVolume(v.volume);
+      setVolume(1);
     }).catch(() => { });
   }, [savedProgress]);
 
@@ -626,15 +638,16 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
     }
   }, [activeUrl, retryToken]);
 
-  // Autoplay: quando vinheta termina, garantir que o video inicie (web/fallback)
+  // Autoplay: quando vinheta termina, garantir que o video inicie com áudio
   useEffect(() => {
     if (showIntro) return;
     const v = videoRef.current;
     if (v && activeUrl && !activeUrl.includes('youtube')) {
       v.play().then(() => {
         v.muted = false;
+        v.volume = 1;
         setIsMuted(false);
-        setVolume(v.volume);
+        setVolume(1);
       }).catch(() => { });
     }
   }, [showIntro, activeUrl]);
@@ -661,7 +674,7 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 w-screen h-screen bg-black z-9999 flex items-center justify-center overflow-hidden group"
+      className="fixed inset-0 w-screen h-screen min-w-full min-h-screen bg-black z-9999 flex items-center justify-center overflow-hidden group"
       onMouseMove={resetControls}
       onClick={resetControls}
     >
@@ -671,7 +684,7 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
           <video
             ref={introVideoRef}
             src="/vinheta.mp4"
-            className="w-full h-full object-contain"
+            className="absolute inset-0 w-full h-full min-w-full min-h-full object-cover"
             autoPlay
             muted
             playsInline
@@ -700,13 +713,22 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
           key={`player-video`}
           ref={videoRef}
           src={activeUrl}
-          className="w-full h-full object-contain"
+          className="absolute inset-0 w-full h-full min-w-full min-h-full object-cover"
           autoPlay={!!activeUrl && !activeUrl.includes('youtube')}
-          muted
+          muted={isMuted}
           playsInline
           preload="auto"
           crossOrigin={activeUrl.includes('supabase') ? 'anonymous' : undefined}
           onCanPlay={handleCanPlay}
+          onPlaying={() => {
+            const v = videoRef.current;
+            if (v) {
+              v.muted = false;
+              v.volume = 1;
+              setIsMuted(false);
+              setVolume(1);
+            }
+          }}
           onTimeUpdate={handleTimeUpdate}
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}
@@ -750,10 +772,10 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
           <p className="absolute mt-20 text-white/40 text-xs uppercase tracking-widest">Buscando stream...</p>
         </div>
       ) : fallbackTrailer ? (
-        <div className="absolute inset-0 w-full h-full bg-black">
+        <div className="absolute inset-0 w-full h-full min-w-full min-h-full bg-black">
           <iframe
             src={`https://www.youtube.com/embed/${fallbackTrailer}?autoplay=1&rel=0&modestbranding=1`}
-            className="w-full h-full border-0"
+            className="absolute inset-0 w-full h-full min-w-full min-h-full border-0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
             title={`${media.title} - Trailer`}
           />
@@ -843,7 +865,7 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
                 onClick={cancelNextEpisode}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); cancelNextEpisode(); } }}
                 tabIndex={0}
-                className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white/70 font-bold rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+                className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white/70 font-bold rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-white/35"
               >
                 Cancelar
               </button>
@@ -856,8 +878,10 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
       <div className={`absolute top-0 inset-x-0 p-8 md:p-12 flex justify-between items-start transition-all duration-700 z-10 ${showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'} bg-linear-to-b from-black/80 to-transparent`}>
         <div className="flex items-start gap-6">
           <button
+            data-player-control
             onClick={handleClose}
-            className="w-12 h-12 rounded-full glass border border-white/20 flex items-center justify-center hover:bg-white/10 transition-all focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+            tabIndex={0}
+            className="w-12 h-12 rounded-full glass border border-white/20 flex items-center justify-center hover:bg-white/10 transition-all focus:outline-none focus:ring-2 focus:ring-white/35"
             title="Voltar"
           >
             <ArrowLeft className="w-6 h-6 text-white" />
@@ -887,10 +911,11 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
           </div>
         </div>
         <button
+          data-player-control
           onClick={handleClose}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleClose(); } }}
           tabIndex={0}
-          className="w-12 h-12 md:w-16 md:h-16 rounded-full glass border border-white/20 flex items-center justify-center hover:bg-red-600 transition-all shadow-2xl focus:outline-none focus:ring-2 focus:ring-[#E50914] focus:bg-red-600"
+          className="w-12 h-12 md:w-16 md:h-16 rounded-full glass border border-white/20 flex items-center justify-center hover:bg-red-600 transition-all shadow-2xl focus:outline-none focus:ring-2 focus:ring-white/35 focus:bg-red-600"
           title="Fechar Player"
         >
           <X className="w-6 h-6" />
@@ -902,15 +927,17 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
         <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
           <div className="flex gap-8 md:gap-16 items-center pointer-events-auto animate-in zoom-in-90 duration-300">
             <button
+              data-player-control
               onClick={() => { if (videoRef.current) videoRef.current.currentTime -= 10; }}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (videoRef.current) videoRef.current.currentTime -= 10; } }}
               tabIndex={0}
-              className="w-16 h-16 md:w-24 md:h-24 rounded-full glass border border-white/10 flex items-center justify-center hover:bg-white/10 transition-all focus:outline-none focus:ring-2 focus:ring-[#E50914] focus:bg-white/10"
+              className="w-16 h-16 md:w-24 md:h-24 rounded-full glass border border-white/10 flex items-center justify-center hover:bg-white/10 transition-all focus:outline-none focus:ring-2 focus:ring-white/35 focus:bg-white/10"
               title="Retroceder 10s"
             >
               <Rewind className="w-6 h-6" />
             </button>
             <button
+              data-player-control
               onClick={() => {
                 if (videoRef.current) {
                   videoRef.current.paused ? videoRef.current.play() : videoRef.current.pause();
@@ -918,7 +945,7 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
               }}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (videoRef.current) { videoRef.current.paused ? videoRef.current.play() : videoRef.current.pause(); } } }}
               tabIndex={0}
-              className="w-24 h-24 md:w-36 md:h-36 rounded-full glass border border-white/30 flex items-center justify-center hover:scale-110 active:scale-95 transition-all bg-white/5 focus:outline-none focus:ring-4 focus:ring-[#E50914] focus:scale-110"
+              className="w-24 h-24 md:w-36 md:h-36 rounded-full glass border border-white/30 flex items-center justify-center hover:scale-110 active:scale-95 transition-all bg-white/5 focus:outline-none focus:ring-4 focus:ring-white/35 focus:scale-110"
               title={isPlaying ? 'Pausar' : 'Reproduzir'}
             >
               {isPlaying ? (
@@ -928,10 +955,11 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
               )}
             </button>
             <button
+              data-player-control
               onClick={() => { if (videoRef.current) videoRef.current.currentTime += 10; }}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (videoRef.current) videoRef.current.currentTime += 10; } }}
               tabIndex={0}
-              className="w-16 h-16 md:w-24 md:h-24 rounded-full glass border border-white/10 flex items-center justify-center hover:bg-white/10 transition-all focus:outline-none focus:ring-2 focus:ring-[#E50914] focus:bg-white/10"
+              className="w-16 h-16 md:w-24 md:h-24 rounded-full glass border border-white/10 flex items-center justify-center hover:bg-white/10 transition-all focus:outline-none focus:ring-2 focus:ring-white/35 focus:bg-white/10"
               title="Avançar 10s"
             >
               <FastForward className="w-6 h-6" />
@@ -1007,10 +1035,11 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
           <div className="glass p-4 md:p-6 rounded-4xl md:rounded-5xl border border-white/10 pointer-events-auto flex justify-between items-center shadow-2xl">
             <div className="flex gap-4 md:gap-8 items-center">
               <button
+                data-player-control
                 onClick={toggleMute}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); toggleMute(); } }}
                 tabIndex={0}
-                className="text-white/40 hover:text-red-500 transition-colors focus:outline-none focus:text-red-500 focus:ring-2 focus:ring-[#E50914] rounded-lg"
+                className="text-white/40 hover:text-red-500 transition-colors focus:outline-none focus:text-red-500 focus:ring-2 focus:ring-white/35 rounded-lg"
                 title={isMuted ? 'Ativar som' : 'Mudo'}
               >
                 {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
@@ -1032,7 +1061,7 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
                     }
                   }}
                   aria-label="Volume"
-                  className="w-full h-1 bg-white/20 rounded-full appearance-none cursor-pointer accent-red-600 focus:outline-none focus:ring-2 focus:ring-[#E50914] focus:ring-offset-1 focus:ring-offset-black"
+                  className="w-full h-1 bg-white/20 rounded-full appearance-none cursor-pointer accent-red-600 focus:outline-none focus:ring-2 focus:ring-white/35 focus:ring-offset-1 focus:ring-offset-black"
                 />
               </div>
               <SubtitleManager
@@ -1053,8 +1082,10 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
               {/* Cast Button */}
               {cast.length > 0 && (
                 <button
+                  data-player-control
                   onClick={() => setShowCastOverlay(true)}
-                  className={`text-white/40 hover:text-white transition-colors focus:outline-none focus:text-white focus:ring-2 focus:ring-[#E50914] rounded-lg ${showCastOverlay ? 'text-white' : ''}`}
+                  tabIndex={0}
+                  className={`text-white/40 hover:text-white transition-colors focus:outline-none focus:text-white focus:ring-2 focus:ring-white/35 rounded-lg ${showCastOverlay ? 'text-white' : ''}`}
                   title="Elenco"
                 >
                   <Users className="w-5 h-5" />
@@ -1072,10 +1103,11 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
           <div className="flex gap-4 items-center">
             {nextEpisode && onPlayNext && (
               <button
+                data-player-control
                 onClick={onPlayNext}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onPlayNext?.(); } }}
                 tabIndex={0}
-                className="text-white/40 hover:text-red-500 transition-colors flex items-center gap-2 focus:outline-none focus:text-red-500 focus:ring-2 focus:ring-[#E50914] rounded-lg"
+                className="text-white/40 hover:text-red-500 transition-colors flex items-center gap-2 focus:outline-none focus:text-red-500 focus:ring-2 focus:ring-white/35 rounded-lg"
                 title="Próximo Episódio"
               >
                 <SkipForward className="w-5 h-5" />
@@ -1083,10 +1115,11 @@ const Player: React.FC<PlayerProps> = ({ media, onClose, nextEpisode, onPlayNext
               </button>
             )}
             <button
+              data-player-control
               onClick={toggleFullscreen}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); toggleFullscreen(); } }}
               tabIndex={0}
-              className="text-white/40 hover:text-red-500 transition-colors focus:outline-none focus:text-red-500 focus:ring-2 focus:ring-[#E50914] rounded-lg"
+              className="text-white/40 hover:text-red-500 transition-colors focus:outline-none focus:text-red-500 focus:ring-2 focus:ring-white/35 rounded-lg"
               title="Tela Cheia (F)"
             >
               <Maximize className="w-5 h-5" />

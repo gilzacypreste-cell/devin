@@ -22,9 +22,8 @@ const TRAILER_OVERRIDES: Record<number, string> = {
 function normalizeDetails(data: any, tmdbId?: number): any {
   if (!data || data.status_code) return null;
   const id = tmdbId ?? data.id;
-  const logo = data.images?.logos?.find((l: any) => l.iso_639_1 === 'pt') ||
-    data.images?.logos?.find((l: any) => l.iso_639_1 === 'en') ||
-    data.images?.logos?.[0];
+  const logo = data.images?.logos?.find((l: any) => l.iso_639_1 === 'pt-BR') ||
+    data.images?.logos?.find((l: any) => l.iso_639_1 === 'en');
   const trailerObj = data.videos?.results?.find((v: any) => v.type === 'Trailer' && v.site === 'YouTube');
   const trailer = (id && TRAILER_OVERRIDES[id]) || trailerObj?.key;
   return {

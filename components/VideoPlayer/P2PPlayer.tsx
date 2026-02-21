@@ -85,7 +85,7 @@ const P2PPlayer: React.FC<P2PPlayerProps> = ({
         onClick={toggleDetails}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); toggleDetails(); } }}
         tabIndex={0}
-        className="flex items-center gap-2 bg-black/60 backdrop-blur-xl rounded-full px-3 py-1.5 border border-white/10 hover:bg-black/80 transition-all focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+        className="flex items-center gap-2 bg-black/60 backdrop-blur-xl rounded-full px-3 py-1.5 border border-white/10 hover:bg-black/80 transition-all focus:outline-none focus:ring-2 focus:ring-white/35"
         title="Detalhes P2P"
       >
         <Radio className="w-3.5 h-3.5" style={{ color: modeColor }} />

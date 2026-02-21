@@ -35,7 +35,7 @@ export const RedeemCodeSubView: React.FC<RedeemCodeSubViewProps> = ({ setCurrent
                     <div className="absolute inset-0 bg-red-600/5 opacity-0 group-hover:opacity-100 transition-opacity blur-[100px]"></div>
                     <div className="space-y-4 relative z-10">
                         <p className="text-[10px] font-black uppercase tracking-[0.8em] text-white/20">INSIRA SEU CÓDIGO SPATIAL</p>
-                        <div className="w-full py-8 text-4xl md:text-7xl font-black tracking-[0.3em] uppercase text-white placeholder:text-white/5 outline-none bg-transparent text-center border-b-2 border-white/10 focus:border-red-600 transition-all h-24 flex items-center justify-center">
+                        <div className="w-full py-8 text-4xl md:text-7xl font-black tracking-[0.3em] uppercase text-white placeholder:text-white/5 outline-none bg-transparent text-center border-b-2 border-white/10 focus:border-white/35 transition-all h-24 flex items-center justify-center">
                             {promoCode || 'XXXX-XXXX-XXXX'}
                         </div>
                     </div>

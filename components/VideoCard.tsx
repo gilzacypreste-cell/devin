@@ -2,6 +2,7 @@ import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { Media } from '../types';
 import { Play, Info, Plus, Check, Clock, Star, Monitor } from 'lucide-react';
 import { getMediaPoster, getMediaDuration, PLACEHOLDER_POSTER } from '../utils/mediaUtils';
+import { getLogo } from '../services/tmdb';
 import { userService } from '../services/userService';
 import LazyImage from './LazyImage';
 import ActionModal from './ActionModal';
@@ -118,6 +119,7 @@ const VideoCard: React.FC<VideoCardProps> = React.memo(({
   const [showModal, setShowModal] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [inWatchlist, setInWatchlist] = useState(false);
+  const [logoUrl, setLogoUrl] = useState<string | null>(media.logo_url || null);
   const cardRef = useRef<HTMLDivElement>(null);
 
   const cardSize = CARD_SIZES[layout];
@@ -139,6 +141,20 @@ const VideoCard: React.FC<VideoCardProps> = React.memo(({
       }).catch(() => {});
     }
   }, [media.tmdb_id, media.id]);
+
+  // ── Logo: usar media.logo_url ou buscar no TMDB (poster horizontal) ──
+  useEffect(() => {
+    if (media.logo_url) {
+      setLogoUrl(media.logo_url);
+      return;
+    }
+    if (layout !== 'landscape') return;
+    const tmdbId = media.tmdb_id && media.tmdb_id > 0 ? media.tmdb_id : null;
+    if (!tmdbId) return;
+    getLogo(tmdbId, media.type === 'series' ? 'tv' : 'movie')
+      .then(url => { if (url) setLogoUrl(url); })
+      .catch(() => {});
+  }, [media.logo_url, media.tmdb_id, media.type, layout]);
 
   // ── Handlers ──
   const handleFocus = useCallback(() => setIsFocused(true), []);
@@ -270,12 +286,21 @@ const VideoCard: React.FC<VideoCardProps> = React.memo(({
 
           {/* ═══ BOTTOM INFO ═══ */}
           <div className="absolute bottom-0 inset-x-0 p-3 z-20">
-            {/* Título */}
-            <h3 className={`font-bold text-white line-clamp-2 leading-tight drop-shadow-lg mb-1 transition-all duration-300 ${
-              layout === 'landscape' ? 'text-sm' : 'text-[13px]'
-            }`}>
-              {media.title}
-            </h3>
+            {/* Logo (poster horizontal) ou Título */}
+            {layout === 'landscape' && logoUrl ? (
+              <img
+                src={logoUrl}
+                alt={media.title}
+                className="max-h-[32px] max-w-[70%] object-contain object-left drop-shadow-lg mb-1"
+                onError={() => setLogoUrl(null)}
+              />
+            ) : (
+              <h3 className={`font-bold text-white line-clamp-2 leading-tight drop-shadow-lg mb-1 transition-all duration-300 ${
+                layout === 'landscape' ? 'text-sm' : 'text-[13px]'
+              }`}>
+                {media.title}
+              </h3>
+            )}
 
             {/* Metadados */}
             <div className="flex items-center gap-2 text-[10px] text-white/50 font-medium">
@@ -298,7 +323,7 @@ const VideoCard: React.FC<VideoCardProps> = React.memo(({
                 className="flex-1 py-1.5 px-3 rounded-xl bg-white/90 text-black text-[11px] font-bold
                   flex items-center justify-center gap-1.5
                   hover:bg-white active:scale-95 transition-all duration-200
-                  focus:outline-none focus:ring-2 focus:ring-[#E50914]
+                  focus:outline-none focus:ring-2 focus:ring-white/35
                   pointer-events-auto"
                 tabIndex={-1}
               >
@@ -310,7 +335,7 @@ const VideoCard: React.FC<VideoCardProps> = React.memo(({
                 className="w-8 h-8 rounded-full bg-white/10 border border-white/20
                   flex items-center justify-center
                   hover:bg-white/25 active:scale-90 transition-all duration-200
-                  focus:outline-none focus:ring-2 focus:ring-[#E50914]
+                  focus:outline-none focus:ring-2 focus:ring-white/35
                   pointer-events-auto"
                 tabIndex={-1}
                 title="Detalhes"
@@ -321,7 +346,7 @@ const VideoCard: React.FC<VideoCardProps> = React.memo(({
                 onClick={(e) => { e.stopPropagation(); }}
                 className={`w-8 h-8 rounded-full border flex items-center justify-center
                   active:scale-90 transition-all duration-200
-                  focus:outline-none focus:ring-2 focus:ring-[#E50914]
+                  focus:outline-none focus:ring-2 focus:ring-white/35
                   pointer-events-auto ${
                     inWatchlist
                       ? 'bg-green-500/25 border-green-400/40 text-green-400'

@@ -36,20 +36,20 @@ const StreamTester = React.lazy(() => import('./pages/admin/StreamTester'));
 const AdminP2PSettings = React.lazy(() => import('./pages/admin/P2PSettings'));
 import AdminRoute from './components/AdminRoute';
 
-// Suspense fallback para lazy loading
+// Suspense fallback para lazy loading (layout redvscode-clone)
 const LazyFallback = () => (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#080808]">
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0B0F]">
     <div className="flex flex-col items-center gap-5">
       <div className="relative">
         <svg className="w-20 h-20 animate-spin" style={{ animationDuration: '2.5s' }} viewBox="0 0 80 80">
-          <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(180,30,30,0.15)" strokeWidth="2" />
-          <circle cx="40" cy="40" r="36" fill="none" stroke="#c41a1a" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="60 170" />
+          <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(229,9,20,0.15)" strokeWidth="2" />
+          <circle cx="40" cy="40" r="36" fill="none" stroke="#E50914" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="60 170" />
         </svg>
         <div className="absolute inset-0 flex items-center justify-center">
           <img src="/logored.png" alt="Redflix" className="h-8 w-auto object-contain opacity-80" style={{ animation: 'pulse 2s ease-in-out infinite' }} />
         </div>
       </div>
-      <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-[#8a8a90]">Carregando...</p>
+      <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-white/25">Carregando...</p>
     </div>
   </div>
 );
@@ -60,6 +60,7 @@ import { getCatalogSettings } from './services/catalogService';
 import { canAccessContent } from './services/profileService';
 import { fetchTMDBCatalog } from './services/tmdbCatalog';
 import { getStreamUrl, getEpisodeStreamUrl, clearStreamCache } from './services/streamService';
+import { channelsService } from './services/channelsService';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { SpatialNavProvider, useSpatialNav } from './hooks/useSpatialNavigation';
@@ -85,6 +86,7 @@ const removeDuplicates = (mediaList: Media[]) => {
 
 // Wrapper component to handle legacy state-based navigation alongside router
 const LegacyAppInner: React.FC = () => {
+  const scrollContainerRef = React.useRef<HTMLDivElement>(null);
   const [currentPage, setCurrentPage] = useState<Page>(Page.LOGIN);
   const [activeProfile, setActiveProfile] = useState<UserProfile | null>(null);
   const [selectedMedia, setSelectedMedia] = useState<Media | null>(null);
@@ -114,12 +116,15 @@ const LegacyAppInner: React.FC = () => {
 
   // TV Box: ao trocar de página, focar o primeiro item navegável
   // Páginas com Navigation (showNav) começam na row 1 (conteúdo), não row 0 (menu)
-  const pagesWithRows = [Page.LOGIN, Page.PLANS, Page.PROFILES, Page.HOME, Page.MOVIES, Page.SERIES, Page.KIDS, Page.MY_LIST, Page.LIVE, Page.SEARCH];
+  const pagesWithRows = [Page.LOGIN, Page.PLANS, Page.PROFILES, Page.HOME, Page.MOVIES, Page.SERIES, Page.KIDS, Page.MY_LIST, Page.LIVE, Page.SEARCH, Page.DETAILS];
   const pagesWithNav = [Page.HOME, Page.MOVIES, Page.SERIES, Page.KIDS, Page.MY_LIST, Page.SEARCH];
   useEffect(() => {
     if (!pagesWithRows.includes(currentPage)) return;
     const t = setTimeout(() => {
-      if (pagesWithNav.includes(currentPage)) {
+      if (currentPage === Page.DETAILS) {
+        // Details: focar no botão Assistir (row 1, col 0) — ação principal ao abrir
+        setPosition(1, 0);
+      } else if (pagesWithNav.includes(currentPage)) {
         // Focar no conteúdo (row 1 = HeroBanner/primeiro conteúdo), não no menu (row 0)
         setPosition(1, 0);
       } else {
@@ -174,6 +179,8 @@ const LegacyAppInner: React.FC = () => {
   useEffect(() => {
     const timerId = 'Catálogo-' + Date.now();
     const loadTimeout = setTimeout(() => setLoading(false), 15000); // Máx 15s
+    // Preload canais em paralelo — acelera abertura da Live TV
+    channelsService.loadChannels().catch(() => {});
     const loadData = async () => {
       try {
         console.time(timerId);
@@ -294,6 +301,15 @@ const LegacyAppInner: React.FC = () => {
     setCurrentPage(page);
   };
 
+  // Scroll para o topo ao trocar de página (Kids, Home, Movies, etc. — evita abrir "debaixo do banner")
+  useEffect(() => {
+    const pagesWithBanner = [Page.HOME, Page.MOVIES, Page.SERIES, Page.KIDS, Page.MY_LIST, Page.SEARCH];
+    if (pagesWithBanner.includes(currentPage)) {
+      scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [currentPage]);
+
   const handlePlayMedia = async (media: Media) => {
     // Verificação de Controle Parental
     if (activeProfile && !canAccessContent(activeProfile, media.rating)) {
@@ -400,13 +416,25 @@ const LegacyAppInner: React.FC = () => {
     setCurrentPage(targetPage);
   };
 
+  /** Volta para a página anterior (controle remoto) — fallback para Home se inválido */
+  const handleBackToPrevious = () => {
+    playBackSound();
+    const invalid = [Page.LOGIN, Page.PLANS, Page.PROFILES, Page.PLAYER];
+    const target = invalid.includes(previousPage) ? (activeProfile?.isKids ? Page.KIDS : Page.HOME) : previousPage;
+    setCurrentPage(target);
+    if (currentPage === Page.PLAYER) {
+      setNextEpisodeData(null);
+      restorePosition('player-return');
+    }
+  };
+
   // Handle Back/Escape from TV remote globally
   const handleTVBack = () => {
     playBackSound();
     switch (currentPage) {
       case Page.DETAILS:
       case Page.PLAYER:
-        handleBackToHome();
+        handleBackToPrevious();
         break;
       case Page.MOVIES:
       case Page.SERIES:
@@ -461,7 +489,16 @@ const LegacyAppInner: React.FC = () => {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [currentPage, activeProfile, showExitConfirm]);
+  }, [currentPage, activeProfile, showExitConfirm, previousPage]);
+
+  // Listener para botão voltar da página de detalhes (fallback garantido)
+  useEffect(() => {
+    const handler = () => {
+      if (currentPage === Page.DETAILS) handleBackToPrevious();
+    };
+    window.addEventListener('redx-details-back', handler);
+    return () => window.removeEventListener('redx-details-back', handler);
+  }, [currentPage, handleBackToPrevious]);
 
   // Fechar dialog de saida ao navegar para outra pagina
   useEffect(() => {
@@ -481,18 +518,18 @@ const LegacyAppInner: React.FC = () => {
     const needsCatalog = ![Page.LOGIN, Page.PROFILES, Page.PLANS].includes(currentPage);
     if (loading && needsCatalog) {
       return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#080808]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0B0F]">
           <div className="flex flex-col items-center gap-5">
             <div className="relative">
               <svg className="w-20 h-20 animate-spin" style={{ animationDuration: '2.5s' }} viewBox="0 0 80 80">
-                <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(180,30,30,0.15)" strokeWidth="2" />
-                <circle cx="40" cy="40" r="36" fill="none" stroke="#c41a1a" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="60 170" />
+                <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(229,9,20,0.15)" strokeWidth="2" />
+                <circle cx="40" cy="40" r="36" fill="none" stroke="#E50914" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="60 170" />
               </svg>
               <div className="absolute inset-0 flex items-center justify-center">
                 <img src="/logored.png" alt="Redflix" className="h-8 w-auto object-contain opacity-80" style={{ animation: 'pulse 2s ease-in-out infinite' }} />
               </div>
             </div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-[#8a8a90]">Carregando catalogo</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-white/25">Carregando catálogo</p>
           </div>
         </div>
       );
@@ -542,22 +579,19 @@ const LegacyAppInner: React.FC = () => {
       case Page.LIVE:
         return <LiveTV onBack={handleTVBack} />;
       case Page.DETAILS:
+        (window as any).__redxBackFromDetails = handleBackToPrevious;
         return (
           <Details
             media={selectedMedia!}
             onPlay={() => handlePlayMedia(selectedMedia!)}
-            onBack={handleBackToHome}
+            onBack={handleBackToPrevious}
           />
         );
       case Page.PLAYER:
         return (
           <Player
             media={selectedMedia!}
-            onClose={() => {
-              setCurrentPage(Page.HOME);
-              setNextEpisodeData(null);
-              restorePosition('player-return');
-            }}
+            onClose={handleBackToPrevious}
             nextEpisode={nextEpisodeData}
             onPlayNext={handlePlayNext}
           />
@@ -582,25 +616,21 @@ const LegacyAppInner: React.FC = () => {
   const showNav = ![Page.LOGIN, Page.PLANS, Page.PROFILES, Page.PLAYER, Page.DETAILS, Page.ADMIN, Page.SETTINGS, Page.LIVE].includes(currentPage);
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden overflow-y-auto flex flex-col items-center text-white">
-      {/* Background: cinematic dark with subtle wine-black undertone */}
+    <div ref={scrollContainerRef} className="relative min-h-screen w-full overflow-x-hidden overflow-y-auto flex flex-col items-center text-white">
+      {/* Background: layout redvscode-clone */}
       <div
         className="fixed inset-0 -z-10"
         style={{
-          background: 'linear-gradient(180deg, #080808 0%, #0c0808 35%, #080808 60%, #050505 100%)',
+          background: 'linear-gradient(180deg, #0f0f1a 0%, #1a0a14 35%, #0d0d12 60%, #0a0a0f 100%)',
         }}
       />
 
-      {/* Subtle noise texture overlay */}
-      <div className="fixed inset-0 pointer-events-none -z-10 opacity-[0.03]" style={{
-        backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
-        backgroundRepeat: 'repeat',
-        backgroundSize: '256px 256px',
-      }} />
+      {/* Ambient Gradient Overlay */}
+      <div className="fixed inset-0 bg-linear-to-b from-transparent via-[#0B0B0F]/40 to-[#0B0B0F] pointer-events-none -z-10" />
 
       {/* Navigation Header (Top - Transparent) */}
       {showNav && (
-        <header className="fixed top-0 left-0 right-0 z-50 flex items-center pointer-events-none bg-linear-to-b from-black/90 via-black/40 to-transparent pt-4 pb-14 px-[72px]">
+        <header className="fixed top-0 left-0 right-0 z-50 flex items-center pointer-events-none bg-linear-to-b from-black/80 to-transparent pt-4 pb-12 px-12">
           <div className="w-full pointer-events-auto">
             <Navigation
               currentPage={currentPage}
@@ -625,17 +655,17 @@ const LegacyAppInner: React.FC = () => {
 
       {/* Volumetric Light Effects — removido mancha vermelha */}
 
-      {/* Modal: Tem certeza que deseja sair? (pressionar Voltar 2x na Home) */}
+      {/* Modal: Tem certeza que deseja sair? (layout redvscode-clone) */}
       {showExitConfirm && (
-        <div id="exit-confirm-modal" className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90" role="dialog" aria-modal="true" aria-labelledby="exit-confirm-title">
-          <div className="bg-[#111114] border border-[rgba(180,30,30,0.3)] rounded-3xl p-10 max-w-md mx-4 shadow-[0_24px_60px_rgba(0,0,0,0.7)]" data-nav-row={0}>
-            <p id="exit-confirm-title" className="text-xl font-bold text-[#f0f0f0] mb-6 text-center">
+        <div id="exit-confirm-modal" className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/85" role="dialog" aria-modal="true" aria-labelledby="exit-confirm-title">
+          <div className="bg-[#121217] border border-white/10 rounded-3xl p-8 max-w-sm mx-4 shadow-2xl" data-nav-row={0}>
+            <p id="exit-confirm-title" className="text-lg font-bold text-white mb-6 text-center">
               Tem certeza que deseja sair?
             </p>
-            <p className="text-base text-[#8a8a90] mb-8 text-center">
-              Pressione Voltar novamente ou selecione uma opcao
+            <p className="text-sm text-white/50 mb-6 text-center">
+              Pressione Voltar novamente ou selecione uma opção
             </p>
-            <div className="flex gap-5">
+            <div className="flex gap-4">
               <button
                 data-nav-item
                 data-nav-col={0}
@@ -645,9 +675,9 @@ const LegacyAppInner: React.FC = () => {
                 }}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); setShowExitConfirm(false); } }}
                 tabIndex={0}
-                className="flex-1 py-4 px-5 min-h-[52px] rounded-xl bg-[#1a1a1f] hover:bg-[#252530] text-[#f0f0f0] font-bold text-base transition-colors focus:outline-none focus:ring-2 focus:ring-[#c41a1a]"
+                className="flex-1 py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-white"
               >
-                Nao
+                Não
               </button>
               <button
                 data-nav-item
@@ -659,7 +689,7 @@ const LegacyAppInner: React.FC = () => {
                 }}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); setShowExitConfirm(false); (window as any).__canExitApp = true; } }}
                 tabIndex={0}
-                className="flex-1 py-4 px-5 min-h-[52px] rounded-xl bg-[#c41a1a] hover:bg-[#e02020] text-[#f0f0f0] font-bold text-base transition-colors focus:outline-none focus:ring-2 focus:ring-[#e02020]"
+                className="flex-1 py-3 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-white/35"
               >
                 Sim
               </button>

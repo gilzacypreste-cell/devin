@@ -469,7 +469,7 @@ const Search: React.FC<SearchProps> = ({ onSelectMedia, onPlayMedia }) => {
                         <div
                           key={`${media.type}-${media.id}`}
                           id={`search-result-${index}`}
-                          className={`transition-all duration-200 rounded-2xl p-1 ${isResultFocused ? 'scale-105 ring-2 ring-[#E50914] z-10' : ''}`}
+                          className={`transition-all duration-200 rounded-2xl p-1 ${isResultFocused ? 'scale-105 ring-2 ring-white/35 z-10' : ''}`}
                         >
                           <MediaCard
                             media={media}

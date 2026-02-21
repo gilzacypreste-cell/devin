@@ -162,43 +162,52 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
 
   return (
     <div
-      className="fixed inset-0 w-screen h-screen flex flex-col text-[#f0f0f0] overflow-hidden font-sans"
+      className="fixed inset-0 flex items-center justify-center overflow-hidden font-sans"
+      data-nav-row="0"
       style={{
-        background: 'radial-gradient(ellipse at 30% 20%, rgba(140,20,20,0.08) 0%, transparent 50%), radial-gradient(ellipse at 70% 80%, rgba(100,15,15,0.05) 0%, transparent 50%), linear-gradient(180deg, #080808 0%, #0a0808 40%, #060606 100%)',
+        background: 'radial-gradient(ellipse at 30% 20%, rgba(40,20,60,0.6) 0%, transparent 50%), radial-gradient(ellipse at 70% 80%, rgba(20,10,40,0.4) 0%, transparent 50%), linear-gradient(180deg, #0a0a12 0%, #0d0b18 40%, #090910 100%)',
       }}
     >
-      {/* Ambient light orbs */}
+      {/* Ambient light orbs — igual Login */}
       <div
-        className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] rounded-full opacity-[0.05] pointer-events-none"
-        style={{ background: 'radial-gradient(circle, #c41a1a 0%, transparent 70%)' }}
+        className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] rounded-full opacity-[0.07] pointer-events-none"
+        style={{ background: 'radial-gradient(circle, #E50914 0%, transparent 70%)' }}
       />
       <div
-        className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full opacity-[0.03] pointer-events-none"
-        style={{ background: 'radial-gradient(circle, #7a1010 0%, transparent 70%)' }}
+        className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full opacity-[0.04] pointer-events-none"
+        style={{ background: 'radial-gradient(circle, #6366f1 0%, transparent 70%)' }}
       />
 
-      {/* Main content */}
-      <main className="flex-grow flex items-center justify-center pb-12 px-6">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9, rotateX: 20 }}
-          animate={{ opacity: 1, scale: 0.7, rotateX: 0 }}
-          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-5xl rounded-[40px] p-8 lg:p-12 flex flex-col items-center relative overflow-hidden"
+      {/* Main glass card — layout Login */}
+      <div className="relative z-10 w-full max-w-[900px] px-5" style={{ transform: 'scale(0.85)' }}>
+        <div
+          className="rounded-[28px] p-8 flex flex-col gap-6"
           style={{
-            background: 'linear-gradient(135deg, rgba(18,18,22,0.9) 0%, rgba(12,12,16,0.95) 100%)',
-            backdropFilter: 'blur(10px) saturate(1.4)',
-            WebkitBackdropFilter: 'blur(10px) saturate(1.4)',
-            border: '1px solid rgba(255,255,255,0.08)',
-            boxShadow: '0 16px 60px rgba(0,0,0,0.6)',
+            background: 'linear-gradient(135deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 100%)',
+            backdropFilter: 'blur(60px) saturate(1.8)',
+            WebkitBackdropFilter: 'blur(60px) saturate(1.8)',
+            border: '1px solid rgba(255,255,255,0.1)',
+            boxShadow: '0 24px 80px rgba(0,0,0,0.6), 0 2px 0 rgba(255,255,255,0.06) inset, 0 -1px 0 rgba(0,0,0,0.3) inset',
           }}
         >
-          <h1 className="text-3xl font-light mb-10 tracking-wide text-[#f0f0f0]" style={{ textShadow: '0 0 20px rgba(180,30,30,0.3)' }}>Quem esta assistindo?</h1>
+          {/* Logo + título — igual Login */}
+          <div className="flex flex-col items-center gap-3 pt-2">
+            <img
+              src="/logored.png"
+              alt="REDX"
+              className="h-12 w-auto object-contain drop-shadow-[0_2px_20px_rgba(229,9,20,0.3)]"
+            />
+            <p className="text-[11px] font-medium tracking-[0.3em] uppercase text-white/30">
+              Quem está assistindo?
+            </p>
+          </div>
 
-          <div className="flex flex-row items-start justify-center gap-8 lg:gap-12 w-full overflow-x-auto pb-8 hide-scrollbar">
+          {/* Perfis */}
+          <div className="flex flex-row items-start justify-center gap-6 lg:gap-8 w-full overflow-x-auto pb-6 hide-scrollbar min-h-[220px]">
             {loading ? (
-              <div className="flex items-center gap-3 py-8">
-                <Loader2 size={24} className="animate-spin text-[#c41a1a]" />
-                <span className="text-[#8a8a90] text-lg font-medium">Carregando...</span>
+              <div className="flex items-center gap-3 py-12 w-full justify-center">
+                <Loader2 size={24} className="animate-spin text-white/60" />
+                <span className="text-white/40 text-sm font-medium">Carregando...</span>
               </div>
             ) : (
               <>
@@ -207,26 +216,35 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                     key={profile.id}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    whileHover={{ scale: 1.05, translateZ: 30 }}
                     transition={{ duration: 0.4, delay: idx * 0.1 }}
-                    className="profile-card group flex flex-col items-center min-w-[200px] text-center"
+                    className="profile-select-card group flex flex-col items-center min-w-[84px] text-center cursor-pointer flex-shrink-0 outline-none focus:outline-none rounded-2xl"
                     onClick={() => handleProfileClick(profile)}
+                    tabIndex={0}
+                    data-nav-item
+                    data-nav-col={idx}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleProfileClick(profile); } }}
                   >
-                    <div className="avatar-ring w-44 h-44 rounded-full p-1 mb-6 overflow-hidden cursor-pointer">
-                      <div className="w-full h-full rounded-full overflow-hidden border-2 border-transparent relative">
+                    <div
+                      className="w-[67px] h-[67px] rounded-xl mb-3 overflow-hidden transition-all duration-200"
+                      style={{
+                        background: 'linear-gradient(135deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 100%)',
+                        backdropFilter: 'blur(10px)',
+                        boxShadow: '0 2px 12px rgba(0,0,0,0.2)',
+                      }}
+                    >
+                      <div className="w-full h-full rounded-[10px] overflow-hidden relative group-hover:scale-105 transition-transform duration-300">
                         {profile.avatar ? (
                           <img
                             src={profile.avatar}
                             alt={profile.name}
-                            className="w-full h-full object-cover scale-110 group-hover:scale-125 transition-transform duration-500"
+                            className="w-full h-full object-cover"
                           />
                         ) : (
                           <div className={`w-full h-full ${profile.avatarColor || 'bg-gray-600'} flex items-center justify-center`}>
-                            <span className="text-5xl font-bold uppercase text-white/90">{profile.name?.[0] || '?'}</span>
+                            <span className="text-2xl font-bold uppercase text-white/90">{profile.name?.[0] || '?'}</span>
                           </div>
                         )}
 
-                        {/* Edit overlay */}
                         <AnimatePresence>
                           {isEditMode && (
                             <motion.div
@@ -235,65 +253,64 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                               exit={{ opacity: 0 }}
                               className="absolute inset-0 bg-black/60 flex items-center justify-center backdrop-blur-sm"
                             >
-                              <span className="material-symbols-outlined text-white text-3xl">edit</span>
+                              <span className="material-symbols-outlined text-white text-2xl">edit</span>
                             </motion.div>
                           )}
                         </AnimatePresence>
 
-                        {/* PIN badge */}
                         {!isEditMode && profile.parentalPin && (
-                          <div className="absolute top-4 right-4 p-2 rounded-full bg-black/50 backdrop-blur-md border border-white/10">
-                            <Lock size={12} className="text-white/70" />
+                          <div className="absolute top-1 right-1 p-1 rounded-full bg-black/50 backdrop-blur-md border border-white/10">
+                            <Lock size={10} className="text-white/70" />
                           </div>
                         )}
 
-                        {/* Kids badge */}
                         {profile.isKids && (
-                          <div className="absolute bottom-4 left-0 right-0 py-1 text-center text-[10px] uppercase font-bold tracking-widest text-white/90 bg-gradient-to-t from-black/60 to-transparent">
+                          <div className="absolute bottom-0 left-0 right-0 py-0.5 text-center text-[9px] uppercase font-bold tracking-widest text-white/90 bg-gradient-to-t from-black/60 to-transparent">
                             KIDS
                           </div>
                         )}
                       </div>
                     </div>
 
-                    <div className="space-y-1 relative">
-                      <h2 className="text-2xl font-medium text-[#f0f0f0] group-hover:text-[#e02020] transition-colors duration-150">{profile.name}</h2>
-                      <p className="text-[#8a8a90] text-xs tracking-wider uppercase">
+                    <div className="space-y-0.5">
+                      <h2 className="text-[11px] font-medium text-white group-hover:text-white/90 transition-colors">{profile.name}</h2>
+                      <p className="text-white/40 text-[9px] tracking-wider uppercase">
                         {profile.isKids ? 'Modo Kids' : idx === 0 ? 'Principal' : 'Membro'}
                       </p>
-
-                      <div className="pt-4 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <span
-                          className="material-symbols-outlined text-[#f0f0f0]/60 hover:text-[#f0f0f0] cursor-pointer bg-[rgba(18,18,22,0.85)] p-2 rounded-full text-lg"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (!isEditMode) {
-                              setIsEditMode(true);
-                              handleProfileClick(profile);
-                            } else {
-                              handleProfileClick(profile);
-                            }
-                          }}
+                      {isEditMode && (
+                        <span
+                          className="material-symbols-outlined text-white/60 hover:text-white cursor-pointer text-sm inline-block mt-1"
+                          onClick={(e) => { e.stopPropagation(); handleProfileClick(profile); }}
                         >
                           edit
                         </span>
-                      </div>
+                      )}
                     </div>
                   </motion.div>
                 ))}
 
-                {/* Add profile button */}
                 {profiles.length < 5 && (
                   <div
-                    className="profile-card group flex flex-col items-center min-w-[200px] text-center cursor-pointer"
+                    className="profile-select-card group flex flex-col items-center min-w-[84px] text-center cursor-pointer flex-shrink-0 outline-none focus:outline-none rounded-2xl"
                     onClick={() => { resetForm(); setSelectedProfile(null); setShowEditModal(true); playSelectSound(); }}
+                    tabIndex={0}
+                    data-nav-item
+                    data-nav-col={profiles.length}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); resetForm(); setSelectedProfile(null); setShowEditModal(true); playSelectSound(); } }}
                   >
-                    <div className="w-44 h-44 rounded-full border-2 border-dashed border-[rgba(255,255,255,0.1)] flex items-center justify-center mb-6 group-hover:border-[rgba(180,30,30,0.5)] group-hover:bg-[rgba(180,30,30,0.05)] transition-all duration-150 outline-none">
-                      <span className="material-symbols-outlined text-5xl text-[#8a8a90]/40 group-hover:text-[#f0f0f0] group-hover:scale-110 transition-all duration-150">add</span>
+                    <div
+                      className="w-[67px] h-[67px] rounded-xl flex items-center justify-center mb-3 transition-all duration-200"
+                      style={{
+                        background: 'linear-gradient(135deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 100%)',
+                        backdropFilter: 'blur(10px)',
+                        boxShadow: '0 2px 12px rgba(0,0,0,0.2)',
+                      }}
+                    >
+                      <span className="material-symbols-outlined text-2xl text-white/20 group-hover:text-white/50 group-hover:scale-110 transition-all">add</span>
                     </div>
-                    <div className="space-y-1">
-                      <h2 className="text-2xl font-medium text-[#8a8a90] group-hover:text-[#f0f0f0] transition-colors duration-150">Adicionar</h2>
-                      <p className="text-[#8a8a90]/50 text-xs tracking-wider uppercase">Novo Perfil</p>
+                    <div className="space-y-0.5">
+                      <h2 className="text-[11px] font-medium text-white/40 group-hover:text-white/60 transition-colors">Adicionar</h2>
+                      <p className="text-white/20 text-[9px] tracking-wider uppercase">Novo Perfil</p>
                     </div>
                   </div>
                 )}
@@ -301,15 +318,38 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
             )}
           </div>
 
+          {/* Botão Gerenciar — estilo Login (submit) */}
           <button
-            className="mt-16 px-16 py-4 rounded-full bg-[rgba(18,18,22,0.85)] border border-[rgba(255,255,255,0.08)] hover:bg-[rgba(30,30,36,0.9)] hover:border-[rgba(180,30,30,0.4)] transition-all duration-150 text-lg font-medium backdrop-blur-[10px] text-[#f0f0f0]/80 hover:text-[#f0f0f0] outline-none"
             onClick={toggleEditMode}
             onFocus={() => playNavigateSound()}
+            tabIndex={0}
+            data-nav-item
+            data-nav-col={profiles.length + 1}
+            className="relative w-full py-3.5 rounded-2xl font-bold text-[13px] tracking-wide flex items-center justify-center gap-2.5 transition-all duration-300 overflow-hidden group"
+            style={{
+              background: isEditMode
+                ? 'rgba(255,255,255,0.08)'
+                : 'linear-gradient(135deg, rgba(229,9,20,0.9) 0%, rgba(178,7,16,0.9) 100%)',
+              boxShadow: isEditMode ? 'none' : '0 8px 32px rgba(229,9,20,0.25), 0 2px 0 rgba(255,255,255,0.1) inset',
+              border: '1px solid rgba(255,255,255,0.1)',
+              color: '#ffffff',
+            }}
           >
-            {isEditMode ? 'Concluído' : 'Gerenciar Perfis'}
+            <span className="relative z-10">
+              {isEditMode ? 'Concluído' : 'Gerenciar Perfis'}
+            </span>
           </button>
-        </motion.div>
-      </main>
+        </div>
+
+        {/* Subtle bottom reflection — igual Login */}
+        <div
+          className="mx-auto mt-[-1px] w-[80%] h-[60px] rounded-b-[28px] opacity-30 pointer-events-none"
+          style={{
+            background: 'linear-gradient(180deg, rgba(255,255,255,0.03) 0%, transparent 100%)',
+            filter: 'blur(20px)',
+          }}
+        />
+      </div>
 
       {/* ===== PIN Modal ===== */}
       <AnimatePresence>
@@ -318,30 +358,32 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85"
-            style={{ backdropFilter: 'blur(10px)' }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70"
+            style={{ backdropFilter: 'blur(20px)' }}
           >
             <motion.div
               initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.92, opacity: 0 }}
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              className="p-8 rounded-[48px] max-w-sm w-full mx-5 flex flex-col items-center gap-5"
+              className="p-8 rounded-[28px] max-w-sm w-full mx-5 flex flex-col items-center gap-5"
               style={{
-                background: 'linear-gradient(135deg, rgba(18,18,22,0.95) 0%, rgba(12,12,16,0.98) 100%)',
-                border: '1px solid rgba(255,255,255,0.08)',
-                boxShadow: '0 24px 60px rgba(0,0,0,0.7)',
+                background: 'linear-gradient(135deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 100%)',
+                backdropFilter: 'blur(60px) saturate(1.8)',
+                WebkitBackdropFilter: 'blur(60px) saturate(1.8)',
+                border: '1px solid rgba(255,255,255,0.1)',
+                boxShadow: '0 24px 80px rgba(0,0,0,0.6), 0 2px 0 rgba(255,255,255,0.06) inset',
               }}
             >
               <div
                 className="w-14 h-14 rounded-full flex items-center justify-center mb-1"
-                style={{ background: 'rgba(180,30,30,0.12)', border: '1px solid rgba(180,30,30,0.25)' }}
+                style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}
               >
-                <Lock size={22} className="text-[#c41a1a]" />
+                <Lock size={22} className="text-white/70" />
               </div>
-              <h3 className="text-lg font-semibold text-[#f0f0f0]">PIN do Perfil</h3>
-              <p className="text-[#8a8a90] text-center text-[12px] leading-relaxed">
-                Digite o PIN de 4 digitos para acessar <span className="text-[#e02020] font-medium">{selectedProfile?.name}</span>
+              <h3 className="text-lg font-semibold text-white">PIN do Perfil</h3>
+              <p className="text-white/30 text-center text-[12px] leading-relaxed">
+                Digite o PIN de 4 dígitos para acessar <span className="text-white/80 font-medium">{selectedProfile?.name}</span>
               </p>
 
               <div className="flex gap-3 my-3">
@@ -353,9 +395,9 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                       borderColor: pinError
                         ? 'rgba(248,113,113,0.5)'
                         : i < pinCurrent.length
-                          ? 'rgba(180,30,30,0.5)'
+                          ? 'rgba(255,255,255,0.2)'
                           : 'rgba(255,255,255,0.06)',
-                      background: i < pinCurrent.length ? 'rgba(180,30,30,0.1)' : 'rgba(18,18,22,0.8)',
+                      background: i < pinCurrent.length ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.04)',
                     }}
                   >
                     <span className={i < pinCurrent.length ? 'text-white' : 'text-transparent'}>
@@ -377,7 +419,7 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
 
               <button
                 onClick={() => { setShowPinModal(false); setPinCurrent(''); }}
-                className="text-[#8a8a90]/60 hover:text-[#8a8a90] mt-2 text-[11px] uppercase tracking-[0.2em] font-medium transition-colors duration-150"
+                className="text-white/30 hover:text-white/60 mt-2 text-[11px] uppercase tracking-[0.2em] font-medium transition-colors duration-200"
               >
                 Cancelar
               </button>
@@ -393,24 +435,26 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 overflow-y-auto py-10"
-            style={{ backdropFilter: 'blur(10px)' }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 overflow-y-auto py-10"
+            style={{ backdropFilter: 'blur(20px)' }}
           >
             <motion.div
               initial={{ y: 30, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 30, opacity: 0 }}
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full max-w-4xl p-10 md:p-14 rounded-[56px] relative mx-5"
+              className="w-full max-w-4xl p-10 md:p-14 rounded-[28px] relative mx-5"
               style={{
-                background: 'linear-gradient(135deg, rgba(18,18,22,0.95) 0%, rgba(12,12,16,0.98) 100%)',
-                border: '1px solid rgba(255,255,255,0.08)',
-                boxShadow: '0 24px 80px rgba(0,0,0,0.7)',
+                background: 'linear-gradient(135deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 100%)',
+                backdropFilter: 'blur(60px) saturate(1.8)',
+                WebkitBackdropFilter: 'blur(60px) saturate(1.8)',
+                border: '1px solid rgba(255,255,255,0.1)',
+                boxShadow: '0 24px 80px rgba(0,0,0,0.6), 0 2px 0 rgba(255,255,255,0.06) inset',
               }}
             >
               {/* Close button */}
               <button
-                className="absolute top-5 right-5 text-[#8a8a90]/40 hover:text-[#8a8a90] transition-colors duration-150 p-2 rounded-full hover:bg-[rgba(255,255,255,0.04)]"
+                className="absolute top-5 right-5 text-white/20 hover:text-white/60 transition-colors duration-200 p-2 rounded-full hover:bg-white/[0.05]"
                 onClick={() => setShowEditModal(false)}
               >
                 <X size={20} />
@@ -452,13 +496,13 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
 
                 {/* Form side */}
                 <div className="flex-1 flex flex-col gap-5">
-                  <h2 className="text-xl font-semibold text-[#f0f0f0] tracking-tight">
+                  <h2 className="text-xl font-semibold text-white tracking-tight">
                     {selectedProfile ? 'Editar Perfil' : 'Novo Perfil'}
                   </h2>
 
                   {/* Name */}
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] uppercase font-bold text-[#8a8a90] tracking-[0.2em] ml-1">Nome</label>
+                    <label className="text-[10px] uppercase font-bold text-white/30 tracking-[0.2em] ml-1">Nome</label>
                     <input
                       type="text"
                       value={formData.name}
@@ -474,6 +518,7 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                       className="vision-glass-input flex items-center gap-3 p-3.5 rounded-2xl text-left transition-all duration-200 hover:bg-white/[0.03]"
                       style={{ border: formData.isKids ? '1px solid rgba(34,197,94,0.3)' : '1px solid rgba(255,255,255,0.06)' }}
                       onClick={() => setFormData(prev => ({ ...prev, isKids: !prev.isKids }))}
+                      tabIndex={0}
                     >
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-200 ${formData.isKids ? 'bg-green-500/20 text-green-400' : 'bg-white/[0.06] text-white/25'}`}>
                         <Baby size={18} />
@@ -490,6 +535,7 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                     <button
                       className="vision-glass-input flex items-center gap-3 p-3.5 rounded-2xl text-left transition-all duration-200 hover:bg-white/[0.03]"
                       onClick={() => setFormData(prev => ({ ...prev, autoPlayNext: !prev.autoPlayNext }))}
+                      tabIndex={0}
                     >
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-200 ${formData.autoPlayNext ? 'bg-white/10 text-white/80' : 'bg-white/[0.06] text-white/25'}`}>
                         <Check size={16} className={formData.autoPlayNext ? 'opacity-100' : 'opacity-0'} />
@@ -512,7 +558,7 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                     </h3>
 
                     <div className="flex flex-col gap-2">
-                      <label className="text-[10px] uppercase font-bold text-[#8a8a90] tracking-[0.2em] ml-1">
+                      <label className="text-[10px] uppercase font-bold text-white/30 tracking-[0.2em] ml-1">
                         Classificacao Etaria Maxima
                       </label>
                       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -533,7 +579,7 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-[10px] uppercase font-bold text-[#8a8a90] tracking-[0.2em] ml-1">
+                      <label className="text-[10px] uppercase font-bold text-white/30 tracking-[0.2em] ml-1">
                         PIN de Bloqueio (4 digitos)
                       </label>
                       <input
@@ -569,7 +615,7 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                     </button>
                     <button
                       onClick={() => setShowEditModal(false)}
-                      className="px-7 py-2.5 rounded-2xl text-[12px] font-bold uppercase tracking-[0.1em] text-[#8a8a90] hover:text-[#f0f0f0] transition-all duration-150"
+                      className="px-7 py-2.5 rounded-2xl text-[12px] font-bold uppercase tracking-[0.1em] text-white/40 hover:text-white/70 transition-all duration-200"
                       style={{ border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(18,18,22,0.8)' }}
                     >
                       Cancelar
@@ -591,6 +637,11 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <style>{`
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
     </div>
   );
 };

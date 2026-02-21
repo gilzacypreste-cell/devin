@@ -115,7 +115,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
               <input
                 type="text"
                 placeholder="Buscar em todo CRM..."
-                className="w-64 lg:w-96 bg-white/5 border border-white/10 rounded-full pl-10 pr-4 py-2 text-sm text-white focus:outline-none focus:border-red-600/50 focus:ring-1 focus:ring-red-600/50 transition-all placeholder:text-white/20"
+                className="w-64 lg:w-96 bg-white/5 border border-white/10 rounded-full pl-10 pr-4 py-2 text-sm text-white focus:outline-none focus:border-white/35 focus:ring-1 focus:ring-white/35 transition-all placeholder:text-white/20"
               />
             </div>
             <button className="relative p-2 text-white/60 hover:text-white transition-colors">

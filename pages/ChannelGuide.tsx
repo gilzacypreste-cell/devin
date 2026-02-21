@@ -238,7 +238,7 @@ const ChannelGuide: React.FC<ChannelGuideProps> = ({ channels, onBack, onSelectC
               }
             }}
             tabIndex={0}
-            className="aspect-square h-full rounded-3xl flex items-center justify-center hover:bg-white/10 transition-colors group focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+            className="aspect-square h-full rounded-3xl flex items-center justify-center hover:bg-white/10 transition-colors group focus:outline-none focus:ring-2 focus:ring-white/35"
             style={GLASS_PANEL}
           >
             <X size={22} className="text-white/60 group-hover:text-white transition-colors" />
@@ -410,7 +410,7 @@ const ChannelGuide: React.FC<ChannelGuideProps> = ({ channels, onBack, onSelectC
                             }}
                             tabIndex={0}
                             role="button"
-                            className="absolute top-0 bottom-0 rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 flex flex-col justify-center focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+                            className="absolute top-0 bottom-0 rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 flex flex-col justify-center focus:outline-none focus:ring-2 focus:ring-white/35"
                             style={{
                               left: `${left}px`,
                               width: `${Math.max(width - 6, 40)}px`,
@@ -563,7 +563,7 @@ const ChannelGuide: React.FC<ChannelGuideProps> = ({ channels, onBack, onSelectC
                   }
                 }}
                 tabIndex={0}
-                className="w-9 h-9 rounded-xl bg-white/5 border border-white/8 flex items-center justify-center text-white/30 hover:text-white hover:bg-white/10 transition-all focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+                className="w-9 h-9 rounded-xl bg-white/5 border border-white/8 flex items-center justify-center text-white/30 hover:text-white hover:bg-white/10 transition-all focus:outline-none focus:ring-2 focus:ring-white/35"
               >
                 <X size={14} />
               </button>
@@ -606,7 +606,7 @@ const ChannelGuide: React.FC<ChannelGuideProps> = ({ channels, onBack, onSelectC
                   setSelectedProg(null);
                 }
               }}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-bold text-white/80 hover:text-white transition-all focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-bold text-white/80 hover:text-white transition-all focus:outline-none focus:ring-2 focus:ring-white/35"
               style={{
                 background: 'rgba(255, 255, 255, 0.08)',
                 backdropFilter: 'blur(8px)',

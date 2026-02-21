@@ -1,15 +1,15 @@
 /**
  * seedBannerWebp.mjs
- * Busca séries no TMDB, baixa poster/backdrop/logo, converte para WebP,
- * envia para Supabase Storage e insere/atualiza na tabela series.
+ * Baixa APENAS os posters do banner do TMDB, converte para WebP e envia ao Supabase.
+ * O restante do conteúdo (backdrop, logo, metadados) continua via API TMDB para carregar mais rápido.
  *
  * Uso: node scripts/seedBannerWebp.mjs
  * Requer: .env com VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_TMDB_READ_TOKEN
- * Buckets Supabase: posters, backdrops, logos (criar no Dashboard se não existirem)
+ * Bucket Supabase: posters (criar no Dashboard se não existir)
  */
 import { createClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
-import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'fs';
+import { readFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -42,9 +42,8 @@ const TMDB = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p';
 const opts = { headers: { accept: 'application/json', Authorization: `Bearer ${TMDB_TOKEN}` } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const TMP = join(__dirname, '..', '.tmp-banner');
 
-// Séries para o banner (ordem = banner_order)
+// Séries para o banner (ordem = banner_order) — conteúdo curado
 const BANNER_SERIES = [
   { search: 'Prison Break', tmdb_id: 2288 },
   { search: 'Suits', tmdb_id: 37680 },
@@ -52,9 +51,8 @@ const BANNER_SERIES = [
   { search: 'Breaking Bad', tmdb_id: 1396 },
   { search: 'Vikings', tmdb_id: 44217 },
   { search: 'Dexter', tmdb_id: 1405 },
-  { search: 'Marco Polo', tmdb_id: 60574 },
   { search: 'Two and a Half Men', tmdb_id: 2691 },
-  { search: 'Wednesday', tmdb_id: 119051 },
+  { search: 'Wandinha (Wednesday)', tmdb_id: 119051 },
 ];
 
 async function tmdbGet(path) {
@@ -106,37 +104,18 @@ async function processSeries(item, order) {
   const { search, tmdb_id } = item;
   console.log(`\n🔍 ${search} (TMDB: ${tmdb_id}) [ordem ${order}]`);
 
-  const data = await tmdbGet(`/tv/${tmdb_id}?append_to_response=images,videos&include_image_language=pt,en,null&language=pt-BR`);
+  const data = await tmdbGet(`/tv/${tmdb_id}?append_to_response=images,videos,credits&include_image_language=pt,en,null&language=pt-BR`);
   if (!data) {
     console.log('   ❌ Não encontrado no TMDB');
     return null;
   }
 
-  // Trailer
-  const trailer = (data.videos?.results || []).find(v => v.type === 'Trailer' && v.site === 'YouTube');
-  const trailer_key = trailer?.key || null;
-
-  // Poster
+  // Poster — ÚNICO que baixamos e convertemos para WebP (resto via API TMDB)
   const posterPath = data.poster_path;
   const posterUrl = posterPath ? `${IMG}/w500${posterPath}` : null;
-
-  // Backdrop
-  const backdropPath = data.backdrop_path;
-  const backdropUrl = backdropPath ? `${IMG}/original${backdropPath}` : null;
-
-  // Logo
-  const logos = data.images?.logos || [];
-  const bestLogo = logos.find(l => l.iso_639_1 === 'pt') || logos.find(l => l.iso_639_1 === 'en') || logos[0];
-  const logoPath = bestLogo?.file_path;
-  const logoUrl = logoPath ? `${IMG}/original${logoPath}` : null;
-
   let posterFinal = posterUrl;
-  let backdropFinal = backdropUrl;
-  let logoFinal = logoUrl;
 
-  // Download, convert to WebP, upload
   const prefix = `banner-${tmdb_id}`;
-
   if (posterUrl) {
     const buf = await downloadImage(posterUrl);
     await sleep(200);
@@ -147,26 +126,15 @@ async function processSeries(item, order) {
     }
   }
 
-  if (backdropUrl) {
-    const buf = await downloadImage(backdropUrl);
-    await sleep(200);
-    const webp = await toWebP(buf, 80);
-    if (webp) {
-      const url = await uploadToStorage('backdrops', `${prefix}-backdrop.webp`, webp);
-      if (url) backdropFinal = url;
-    }
-  }
+  // Backdrop e logo — mantém URLs TMDB (app busca via API para carregar mais rápido)
+  const backdropPath = data.backdrop_path;
+  const backdropFinal = backdropPath ? `${IMG}/original${backdropPath}` : null;
+  const logos = data.images?.logos || [];
+  const bestLogo = logos.find(l => l.iso_639_1 === 'pt') || logos.find(l => l.iso_639_1 === 'en') || logos[0];
+  const logoFinal = bestLogo?.file_path ? `${IMG}/original${bestLogo.file_path}` : null;
 
-  if (logoUrl) {
-    const buf = await downloadImage(logoUrl);
-    await sleep(200);
-    const webp = await toWebP(buf, 90);
-    if (webp) {
-      const url = await uploadToStorage('logos', `${prefix}-logo.webp`, webp);
-      if (url) logoFinal = url;
-    }
-  }
-
+  const trailer = (data.videos?.results || []).find(v => v.type === 'Trailer' && v.site === 'YouTube');
+  const trailer_key = trailer?.key || null;
   const genre = (data.genres || []).map(g => g.name);
   const stars = (data.credits?.cast || []).slice(0, 5).map(c => c.name);
   const year = data.first_air_date ? parseInt(data.first_air_date.substring(0, 4)) : null;
@@ -189,17 +157,15 @@ async function processSeries(item, order) {
   };
 
   console.log(`   📺 ${record.title} (${record.year})`);
-  console.log(`   🖼️  poster: ${posterFinal ? '✅' : '❌'} | backdrop: ${backdropFinal ? '✅' : '❌'} | logo: ${logoFinal ? '✅' : '❌'}`);
+  console.log(`   🖼️  poster: ${posterFinal ? '✅ WebP Supabase' : '❌'} | backdrop/logo: TMDB API`);
   console.log(`   🎬 trailer: ${trailer_key ? '✅' : '❌'}`);
 
   return record;
 }
 
 async function main() {
-  console.log('🎬 REDX Banner — Download TMDB → WebP → Supabase');
+  console.log('🎬 REDX Banner — Posters: TMDB → WebP → Supabase (resto via API)');
   console.log('═'.repeat(60));
-
-  if (!existsSync(TMP)) mkdirSync(TMP, { recursive: true });
 
   const records = [];
   for (let i = 0; i < BANNER_SERIES.length; i++) {
@@ -228,8 +194,8 @@ async function main() {
   }
 
   console.log('\n═'.repeat(60));
-  console.log('🏁 Concluído! Banner usa séries do banco (poster, backdrop, logo em WebP).');
-  console.log('   Execute a migration: supabase/migrations/20260216_banner_order.sql');
+  console.log('🏁 Concluído! Posters do banner em WebP no Supabase (carregamento mais rápido).');
+  console.log('   Backdrop, logo e metadados continuam via API TMDB.');
 }
 
 main().catch(err => {

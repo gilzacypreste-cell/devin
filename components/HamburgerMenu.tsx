@@ -76,7 +76,7 @@ const HamburgerMenu: React.FC<HamburgerMenuProps> = ({ currentPage, onNavigate, 
                 onClick={toggleMenu}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); toggleMenu(); } }}
                 tabIndex={0}
-                className="fixed top-6 left-6 z-[100] p-3 glass rounded-full hover:bg-white/10 transition-all border border-white/20 group active:scale-90 focus:outline-none focus:ring-2 focus:ring-[#E50914] focus:bg-white/10"
+                className="fixed top-6 left-6 z-[100] p-3 glass rounded-full hover:bg-white/10 transition-all border border-white/20 group active:scale-90 focus:outline-none focus:ring-2 focus:ring-white/35 focus:bg-white/10"
             >
                 {isOpen ? <X size={24} className="text-white" /> : <Menu size={24} className="text-white" />}
             </button>
@@ -109,7 +109,7 @@ const HamburgerMenu: React.FC<HamburgerMenuProps> = ({ currentPage, onNavigate, 
                                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleNavigate(item.id); } }}
                                         tabIndex={0}
                                         className={`
-                      w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all group focus:outline-none focus:ring-2 focus:ring-[#E50914]
+                      w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all group focus:outline-none focus:ring-2 focus:ring-white/35
                       ${currentPage === item.id
                                                 ? 'bg-[#E50914] text-white shadow-[0_10px_20px_rgba(229,9,20,0.2)]'
                                                 : 'text-zinc-400 hover:bg-white/5 hover:text-white'}
@@ -130,7 +130,7 @@ const HamburgerMenu: React.FC<HamburgerMenuProps> = ({ currentPage, onNavigate, 
                                         }}
                                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); onProfileClick(); setIsOpen(false); } }}
                                         tabIndex={0}
-                                        className="flex items-center gap-4 px-5 py-4 w-full text-zinc-400 hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-[#E50914] focus:text-white rounded-xl"
+                                        className="flex items-center gap-4 px-5 py-4 w-full text-zinc-400 hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-white/35 focus:text-white rounded-xl"
                                     >
                                         <div className="w-10 h-10 rounded-full border border-white/20 overflow-hidden">
                                             <img src={profile.avatar} alt={profile.name} className="w-full h-full object-cover" />

@@ -22,16 +22,30 @@
   --obsidian-bg: #080808;
   --crimson-glow: #7a1010;
 
-  --focus-color: var(--accent);
-  --focus-glow-color: var(--accent-glow);
-  --focus-accent: var(--accent);
-  --focus-accent-glow: rgba(180, 30, 30, 0.5);
+  --focus-color: rgba(255, 255, 255, 0.35);
+  --focus-glow-color: rgba(255, 255, 255, 0.12);
+  --focus-accent: rgba(255, 255, 255, 0.4);
+  --focus-accent-glow: rgba(255, 255, 255, 0.08);
   --focus-transition: 150ms cubic-bezier(0.22, 1, 0.36, 1);
   --focus-outline-width: 3px;
   --focus-scale: 1.05;
 }
 
-/* ── Global focus-visible — soft red glow (D-Pad / keyboard) ── */
+/* ── Override: todos os focus rings usam vidro transparente (remove linha vermelha) ── */
+*:focus-visible {
+  --tw-ring-color: rgba(255, 255, 255, 0.35) !important;
+}
+/* Força ring/outline branco transparente em qualquer elemento focado */
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  --tw-ring-color: rgba(255, 255, 255, 0.35) !important;
+}
+
+/* ── Global focus-visible — linha vidro transparente (D-Pad / keyboard) ── */
 button:focus-visible,
 a:focus-visible,
 [tabindex]:focus-visible,
@@ -39,9 +53,9 @@ a:focus-visible,
   outline: var(--focus-outline-width) solid var(--focus-color) !important;
   outline-offset: 3px;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.9),
-    0 0 20px var(--focus-glow-color),
-    0 0 40px var(--focus-accent-glow) !important;
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 0 16px var(--focus-glow-color),
+    0 0 32px var(--focus-accent-glow) !important;
   transition:
     outline var(--focus-transition),
     box-shadow var(--focus-transition),
@@ -69,15 +83,15 @@ a:focus-visible,
   filter: brightness(1.1);
 }
 
-/* ── MediaCard: red glow focus ring that follows the card shape ── */
+/* ── MediaCard: linha vidro transparente que segue o card ── */
 [data-nav-media-card]:focus-visible {
   outline: none !important;
   transform: none !important;
   box-shadow:
-    0 0 0 var(--focus-outline-width) var(--accent),
-    0 0 0 calc(var(--focus-outline-width) + 1px) rgba(0, 0, 0, 0.9),
-    0 0 24px var(--accent-glow),
-    0 0 48px rgba(180, 30, 30, 0.2) !important;
+    0 0 0 var(--focus-outline-width) rgba(255, 255, 255, 0.35),
+    0 0 0 calc(var(--focus-outline-width) + 1px) rgba(0, 0, 0, 0.5),
+    0 0 20px rgba(255, 255, 255, 0.1),
+    0 0 40px rgba(255, 255, 255, 0.05) !important;
 }
 
 /* ── Hover equivalente (para mouse, se presente) ── */
@@ -91,7 +105,7 @@ a:focus-visible,
 .keyboard-key:focus-visible {
   outline: 2px solid var(--focus-accent) !important;
   outline-offset: 2px;
-  background: rgba(229, 9, 20, 0.3) !important;
+  background: rgba(255, 255, 255, 0.12) !important;
   transform: scale(1.12);
 }
 
@@ -107,6 +121,22 @@ a:focus:not(:focus-visible),
 [data-profile-btn]:focus-visible {
   outline: none !important;
   box-shadow: none !important;
+}
+
+/* ── Cards de seleção de perfil: sem linha de contorno no foco ── */
+.profile-select-card:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+/* ── Menu de navegação: seleção sem borda/contorno (fundo escuro apenas) ── */
+.nav-menu-item:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
 }
 
 /* ═══ RIPPLE EFFECT ═══ */
@@ -511,11 +541,11 @@ body {
 }
 
 .vision-glass {
-  background: linear-gradient(135deg, rgba(18, 18, 22, 0.9) 0%, rgba(12, 12, 16, 0.95) 100%);
-  backdrop-filter: blur(10px) saturate(140%);
-  -webkit-backdrop-filter: blur(10px) saturate(140%);
-  border: 1px solid var(--glass-border);
-  box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.6);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%);
+  backdrop-filter: blur(60px) saturate(180%);
+  -webkit-backdrop-filter: blur(60px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
   transform-style: preserve-3d;
 }
 
@@ -536,8 +566,8 @@ body {
 }
 
 .profile-card:hover .avatar-ring {
-  box-shadow: 0 0 24px var(--accent-glow);
-  border-color: var(--accent);
+  box-shadow: 0 0 30px rgba(255, 150, 200, 0.4);
+  border-color: rgba(255, 150, 200, 0.8);
 }
 
 .text-glow {
@@ -549,8 +579,16 @@ body {
 }
 
 .vision-glass-input {
-  background: rgba(18, 18, 22, 0.8);
+  background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.vision-glass-profiles {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%);
+  backdrop-filter: blur(60px) saturate(180%);
+  -webkit-backdrop-filter: blur(60px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
 }

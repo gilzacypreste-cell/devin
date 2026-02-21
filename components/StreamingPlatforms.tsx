@@ -26,7 +26,7 @@ const StreamingPlatforms: React.FC<StreamingPlatformsProps> = ({ onSelectPlatfor
     const tripled = [...platforms, ...platforms, ...platforms];
 
     return (
-        <div className="relative z-20 py-4 overflow-hidden flex items-center justify-center w-full">
+        <div className="relative z-20 pt-0 pb-3 overflow-hidden flex items-center justify-center w-full">
             {/* Faixa visionOS glass centralizada */}
             <div className="relative w-full max-w-[90%] mx-auto flex items-center justify-center">
                 {/* Container glass visionOS */}
@@ -49,7 +49,7 @@ const StreamingPlatforms: React.FC<StreamingPlatformsProps> = ({ onSelectPlatfor
                          style={{ background: 'linear-gradient(to left, rgba(11,11,15,0.95), transparent)' }} />
 
                     {/* Carrossel Infinito */}
-                    <div className={`platform-track flex gap-5 py-3 px-6 ${paused ? 'platform-paused' : ''}`} data-nav-row={2}>
+                    <div className={`platform-track flex gap-5 py-3 px-6 ${paused ? 'platform-paused' : ''}`} data-nav-row={1}>
                         {tripled.map((platform, index) => (
                             <div
                                 key={`${platform.name}-${index}`}
@@ -63,8 +63,7 @@ const StreamingPlatforms: React.FC<StreamingPlatformsProps> = ({ onSelectPlatfor
                                 data-nav-col={index}
                                 className="shrink-0 w-28 h-14 rounded-xl flex items-center justify-center p-3.5
                                   cursor-pointer group/item focus:outline-none
-                                  focus-visible:ring-2 focus-visible:ring-white/60
-                                  hover:scale-[1.35] focus-visible:scale-[1.35]
+                                  focus-visible:ring-1 focus-visible:ring-white/25
                                   transition-transform duration-300 ease-out"
                                 style={{
                                   background: 'rgba(255,255,255,0.04)',

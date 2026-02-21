@@ -90,7 +90,7 @@ const MyList: React.FC<MyListProps> = ({ onSelectMedia, onPlayMedia }) => {
             tabIndex={0}
             onClick={() => handleTabSelect(tab.id)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleTabSelect(tab.id); } }}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold uppercase tracking-wider transition-all outline-none focus:ring-2 focus:ring-[#E50914] focus:scale-105 ${
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold uppercase tracking-wider transition-all outline-none focus:ring-2 focus:ring-white/35 focus:scale-105 ${
               activeTab === tab.id
                 ? 'bg-white text-black'
                 : 'glass text-white/60 hover:text-white hover:bg-white/10'

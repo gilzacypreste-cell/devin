@@ -13,7 +13,7 @@ interface SettingsCardProps {
 
 export const SettingsCard: React.FC<SettingsCardProps> = ({ title, description, icon, badge, onClick, accent }) => (
     <GlassPanel
-        className={`py-6! px-8! hover:bg-white/5 transition-all cursor-pointer group rounded-[2.5rem]! border ${accent ? 'border-red-600/30' : 'border-white/5'} flex items-center justify-between outline-none focus-within:ring-2 focus-within:ring-[#E50914]`}
+        className={`py-6! px-8! hover:bg-white/5 transition-all cursor-pointer group rounded-[2.5rem]! border ${accent ? 'border-red-600/30' : 'border-white/5'} flex items-center justify-between outline-none focus-within:ring-2 focus-within:ring-white/35`}
         onClick={() => { playSelectSound(); onClick?.(); }}
         tabIndex={0}
         onKeyDown={(e: React.KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); onClick?.(); } }}

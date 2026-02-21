@@ -99,7 +99,7 @@ const TrailerBanner: React.FC<TrailerBannerProps> = ({ media, onSelect, title })
             tabIndex={0}
             onClick={() => onSelect(media)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onSelect(media); }}}
-            className="px-8 py-3 rounded-full bg-[#E50914] text-white text-lg font-bold flex items-center gap-2 hover:bg-white hover:text-[#E50914] transition-all scale-100 active:scale-95 shadow-xl outline-none focus:ring-2 focus:ring-[#E50914] focus:scale-105"
+            className="px-8 py-3 rounded-full bg-[#E50914] text-white text-lg font-bold flex items-center gap-2 hover:bg-white hover:text-[#E50914] transition-all scale-100 active:scale-95 shadow-xl outline-none focus:ring-2 focus:ring-white/35 focus:scale-105"
           >
             <Play className="w-5 h-5" /> Assistir
           </button>
@@ -109,7 +109,7 @@ const TrailerBanner: React.FC<TrailerBannerProps> = ({ media, onSelect, title })
             tabIndex={0}
             onClick={() => onSelect(media)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onSelect(media); }}}
-            className="px-8 py-3 rounded-full bg-white/10 border border-white/20 text-white text-lg font-bold flex items-center gap-2 hover:bg-white hover:text-[#E50914] transition-all scale-100 active:scale-95 shadow-xl outline-none focus:ring-2 focus:ring-[#E50914] focus:scale-105"
+            className="px-8 py-3 rounded-full bg-white/10 border border-white/20 text-white text-lg font-bold flex items-center gap-2 hover:bg-white hover:text-[#E50914] transition-all scale-100 active:scale-95 shadow-xl outline-none focus:ring-2 focus:ring-white/35 focus:scale-105"
           >
             <Info className="w-5 h-5" /> Minha Lista
           </button>

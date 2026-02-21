@@ -79,10 +79,10 @@ const Navigation: React.FC<NavigationProps> = ({ currentPage, onNavigate, profil
             <button
               key={item.id}
               onClick={() => { playSelectSound(); onNavigate(item.id); }}
-              className={`text-[15px] font-medium transition-all outline-none px-4 py-2 rounded-xl
+              className={`nav-menu-item text-[15px] font-medium transition-all outline-none px-4 py-2 rounded-2xl
                 ${currentPage === item.id
-                  ? 'nav-item-selected font-bold'
-                  : 'text-gray-300 hover:text-white focus:text-white focus:scale-105'}`}
+                  ? 'text-white font-bold bg-white/[0.08] border border-transparent'
+                  : 'text-gray-300 hover:text-white focus:text-white border border-transparent'}`}
               tabIndex={0}
               data-nav-item
               data-nav-col={idx}

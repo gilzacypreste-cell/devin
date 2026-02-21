@@ -18,15 +18,15 @@ export const VisionKeyboard: React.FC<VisionKeyboardProps> = ({ onKeyClick, onBa
             {keys.map((row, i) => (
                 <div key={i} className="flex justify-start md:justify-center gap-2 md:gap-4 min-w-max md:min-w-0">
                     {row.map(key => (
-                        <button key={key} onClick={() => onKeyClick(key)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onKeyClick(key); } }} tabIndex={0} className="keyboard-key shrink-0 w-10! h-10! md:w-15! md:h-15! text-sm! md:text-xl! focus:outline-none focus:ring-2 focus:ring-[#E50914]">
+                        <button key={key} onClick={() => onKeyClick(key)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onKeyClick(key); } }} tabIndex={0} className="keyboard-key shrink-0 w-10! h-10! md:w-15! md:h-15! text-sm! md:text-xl! focus:outline-none focus:ring-2 focus:ring-white/35">
                             {key}
                         </button>
                     ))}
                 </div>
             ))}
             <div className="flex justify-center gap-2 md:gap-4 pt-2 md:pt-4">
-                <button onClick={() => onKeyClick(' ')} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onKeyClick(' '); } }} tabIndex={0} className="keyboard-key w-40! md:w-75! h-10! md:h-15! rounded-full! text-xs! md:text-sm! focus:outline-none focus:ring-2 focus:ring-[#E50914]">ESPAÇO</button>
-                <button onClick={onBackspace} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onBackspace(); } }} tabIndex={0} className="keyboard-key w-20! md:w-35! h-10! md:h-15! rounded-full! text-red-500 text-xs! md:text-sm! focus:outline-none focus:ring-2 focus:ring-[#E50914]">APAGAR</button>
+                <button onClick={() => onKeyClick(' ')} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onKeyClick(' '); } }} tabIndex={0} className="keyboard-key w-40! md:w-75! h-10! md:h-15! rounded-full! text-xs! md:text-sm! focus:outline-none focus:ring-2 focus:ring-white/35">ESPAÇO</button>
+                <button onClick={onBackspace} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onBackspace(); } }} tabIndex={0} className="keyboard-key w-20! md:w-35! h-10! md:h-15! rounded-full! text-red-500 text-xs! md:text-sm! focus:outline-none focus:ring-2 focus:ring-white/35">APAGAR</button>
             </div>
         </div>
     );

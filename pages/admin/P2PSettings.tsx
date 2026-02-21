@@ -125,7 +125,7 @@ const P2PSettings: React.FC = () => {
         </div>
         <button
           onClick={handleSave}
-          className={`px-6 py-3 rounded-xl font-bold text-sm transition-all flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-[#E50914] ${
+          className={`px-6 py-3 rounded-xl font-bold text-sm transition-all flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-white/35 ${
             saved
               ? 'bg-green-500/20 text-green-400 border border-green-500/30'
               : 'bg-red-600 hover:bg-red-500 text-white'
@@ -141,7 +141,7 @@ const P2PSettings: React.FC = () => {
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all focus:outline-none focus:ring-2 focus:ring-[#E50914] ${
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all focus:outline-none focus:ring-2 focus:ring-white/35 ${
               activeTab === tab.key
                 ? 'bg-red-600/20 text-red-400 border border-red-500/20'
                 : 'text-white/40 hover:text-white/60 hover:bg-white/5'
@@ -167,7 +167,7 @@ const P2PSettings: React.FC = () => {
               </div>
               <button
                 onClick={() => updateField('enabled', !config.enabled)}
-                className="focus:outline-none focus:ring-2 focus:ring-[#E50914] rounded-lg"
+                className="focus:outline-none focus:ring-2 focus:ring-white/35 rounded-lg"
               >
                 {config.enabled ? (
                   <ToggleRight className="w-12 h-12 text-green-400" />
@@ -189,7 +189,7 @@ const P2PSettings: React.FC = () => {
               </div>
               <button
                 onClick={() => updateField('hybridMode', !config.hybridMode)}
-                className="focus:outline-none focus:ring-2 focus:ring-[#E50914] rounded-lg"
+                className="focus:outline-none focus:ring-2 focus:ring-white/35 rounded-lg"
               >
                 {config.hybridMode ? (
                   <ToggleRight className="w-10 h-10 text-blue-400" />
@@ -210,7 +210,7 @@ const P2PSettings: React.FC = () => {
                   onChange={(e) => updateField('cdnFirstDuration', Number(e.target.value))}
                   min={0}
                   max={30}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-white/35"
                 />
               </div>
               <div>
@@ -223,7 +223,7 @@ const P2PSettings: React.FC = () => {
                   onChange={(e) => updateField('minPeersForSwitch', Number(e.target.value))}
                   min={1}
                   max={20}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-white/35"
                 />
               </div>
             </div>
@@ -246,7 +246,7 @@ const P2PSettings: React.FC = () => {
                   onChange={(e) => updateField('maxPeers', Number(e.target.value))}
                   min={1}
                   max={50}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-white/35"
                 />
               </div>
               <div>
@@ -259,7 +259,7 @@ const P2PSettings: React.FC = () => {
                   onChange={(e) => updateField('maxUploadSpeed', Number(e.target.value))}
                   min={0}
                   step={100}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-white/35"
                 />
               </div>
               <div>
@@ -272,7 +272,7 @@ const P2PSettings: React.FC = () => {
                   onChange={(e) => updateField('chunkSize', Number(e.target.value))}
                   min={65536}
                   step={65536}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-white/35"
                 />
               </div>
               <div>
@@ -285,7 +285,7 @@ const P2PSettings: React.FC = () => {
                   onChange={(e) => updateField('bufferAhead', Number(e.target.value))}
                   min={5}
                   max={120}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-white/35"
                 />
               </div>
             </div>
@@ -297,7 +297,7 @@ const P2PSettings: React.FC = () => {
               </div>
               <button
                 onClick={() => updateField('seedCompleted', !config.seedCompleted)}
-                className="focus:outline-none focus:ring-2 focus:ring-[#E50914] rounded-lg"
+                className="focus:outline-none focus:ring-2 focus:ring-white/35 rounded-lg"
               >
                 {config.seedCompleted ? (
                   <ToggleRight className="w-10 h-10 text-green-400" />
@@ -326,7 +326,7 @@ const P2PSettings: React.FC = () => {
                   <span className="text-sm text-white/60 flex-1 font-mono truncate">{url}</span>
                   <button
                     onClick={() => removeTracker(i)}
-                    className="text-red-400/60 hover:text-red-400 transition-colors p-1 rounded focus:outline-none focus:ring-2 focus:ring-red-500"
+                    className="text-red-400/60 hover:text-red-400 transition-colors p-1 rounded focus:outline-none focus:ring-2 focus:ring-white/35"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -343,12 +343,12 @@ const P2PSettings: React.FC = () => {
                 value={newTracker}
                 onChange={(e) => setNewTracker(e.target.value)}
                 placeholder="wss://tracker.example.com"
-                className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#E50914] placeholder:text-white/15"
+                className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-white/35 placeholder:text-white/15"
                 onKeyDown={(e) => { if (e.key === 'Enter') addTracker(); }}
               />
               <button
                 onClick={addTracker}
-                className="px-4 py-3 bg-white/10 hover:bg-white/20 text-white/60 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+                className="px-4 py-3 bg-white/10 hover:bg-white/20 text-white/60 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-white/35"
               >
                 <Plus className="w-5 h-5" />
               </button>
@@ -368,7 +368,7 @@ const P2PSettings: React.FC = () => {
                   <span className="text-sm text-white/60 flex-1 font-mono truncate">{url}</span>
                   <button
                     onClick={() => removeStun(i)}
-                    className="text-red-400/60 hover:text-red-400 transition-colors p-1 rounded focus:outline-none focus:ring-2 focus:ring-red-500"
+                    className="text-red-400/60 hover:text-red-400 transition-colors p-1 rounded focus:outline-none focus:ring-2 focus:ring-white/35"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -382,12 +382,12 @@ const P2PSettings: React.FC = () => {
                 value={newStun}
                 onChange={(e) => setNewStun(e.target.value)}
                 placeholder="stun:stun.example.com:3478"
-                className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#E50914] placeholder:text-white/15"
+                className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-white/35 placeholder:text-white/15"
                 onKeyDown={(e) => { if (e.key === 'Enter') addStun(); }}
               />
               <button
                 onClick={addStun}
-                className="px-4 py-3 bg-white/10 hover:bg-white/20 text-white/60 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+                className="px-4 py-3 bg-white/10 hover:bg-white/20 text-white/60 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-white/35"
               >
                 <Plus className="w-5 h-5" />
               </button>
@@ -412,7 +412,7 @@ const P2PSettings: React.FC = () => {
                   </div>
                   <button
                     onClick={() => removeTurn(i)}
-                    className="text-red-400/60 hover:text-red-400 transition-colors p-1 rounded focus:outline-none focus:ring-2 focus:ring-red-500"
+                    className="text-red-400/60 hover:text-red-400 transition-colors p-1 rounded focus:outline-none focus:ring-2 focus:ring-white/35"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -429,7 +429,7 @@ const P2PSettings: React.FC = () => {
                 value={newTurn.urls}
                 onChange={(e) => setNewTurn(prev => ({ ...prev, urls: e.target.value }))}
                 placeholder="turn:turn.example.com:3478"
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#E50914] placeholder:text-white/15"
+                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-white/35 placeholder:text-white/15"
               />
               <div className="flex gap-2">
                 <input
@@ -437,18 +437,18 @@ const P2PSettings: React.FC = () => {
                   value={newTurn.username || ''}
                   onChange={(e) => setNewTurn(prev => ({ ...prev, username: e.target.value }))}
                   placeholder="Usuário"
-                  className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#E50914] placeholder:text-white/15"
+                  className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-white/35 placeholder:text-white/15"
                 />
                 <input
                   type="password"
                   value={newTurn.credential || ''}
                   onChange={(e) => setNewTurn(prev => ({ ...prev, credential: e.target.value }))}
                   placeholder="Senha"
-                  className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#E50914] placeholder:text-white/15"
+                  className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-white/35 placeholder:text-white/15"
                 />
                 <button
                   onClick={addTurn}
-                  className="px-4 py-3 bg-white/10 hover:bg-white/20 text-white/60 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-[#E50914]"
+                  className="px-4 py-3 bg-white/10 hover:bg-white/20 text-white/60 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-white/35"
                 >
                   <Plus className="w-5 h-5" />
                 </button>

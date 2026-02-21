@@ -108,11 +108,13 @@ export const getTrailer = async (id: number, type: 'movie' | 'series'): Promise<
   return trailer?.key;
 };
 
-/** Prioridade logo: pt-BR > pt. Não usar logo em inglês — preferir título em pt-BR */
-function pickLogoPtBR(logos: any[]): any | undefined {
+/** Prioridade logo: pt-BR > pt > en (inglês como fallback quando não há pt) */
+function pickLogoPtBROrEn(logos: any[]): any | undefined {
   if (!logos?.length) return undefined;
   return logos.find((l: any) => l.iso_639_1 === 'pt-BR') ||
-    logos.find((l: any) => l.iso_639_1 === 'pt');
+    logos.find((l: any) => l.iso_639_1 === 'pt') ||
+    logos.find((l: any) => l.iso_639_1 === 'en') ||
+    logos[0];
 }
 
 export const getMediaDetailsByID = async (id: number, type: 'movie' | 'series') => {
@@ -125,7 +127,7 @@ export const getMediaDetailsByID = async (id: number, type: 'movie' | 'series') 
       data.videos?.results?.find((v: any) => v.type === 'Trailer' && v.site === 'YouTube');
     const trailer = typeof trailerKey === 'string' ? { key: trailerKey } : trailerKey;
 
-    const logo = pickLogoPtBR(data.images?.logos || []);
+    const logo = pickLogoPtBROrEn(data.images?.logos || []);
 
     return {
       backdrop: data.backdrop_path ? `${IMAGE_BASE}${data.backdrop_path}` : undefined,
@@ -146,7 +148,7 @@ export const getLogo = async (id: number, type: 'movie' | 'series'): Promise<str
   try {
     const res = await fetch(`${BASE_URL}/${type === 'movie' ? 'movie' : 'tv'}/${id}/images?include_image_language=pt-BR,pt,en,null`, fetchOptions);
     const data = await res.json();
-    const logo = pickLogoPtBR(data.logos || []);
+    const logo = pickLogoPtBROrEn(data.logos || []);
     return logo ? `${IMAGE_BASE}${logo.file_path}` : undefined;
   } catch (error) {
     console.error('Error fetching logo:', error);

@@ -164,7 +164,6 @@ export async function getSeriesGenres(): Promise<string[]> {
 }
 
 export async function getAllChannels(): Promise<Channel[]> {
-  // Try English column name first, fallback to Portuguese if column doesn't exist
   let { data, error } = await supabase.from('channels').select('*').order('name', { ascending: true });
   if (error) {
     const res = await supabase.from('channels').select('*').order('nome', { ascending: true });
@@ -196,6 +195,17 @@ export async function getSeriesByTmdbId(tmdbId: number): Promise<Series | null> 
   const { data, error } = await supabase.from('series').select('*').eq('tmdb_id', tmdbId).maybeSingle();
   if (error) return null;
   return data;
+}
+
+/** Séries do banner (banner_order IS NOT NULL) — ordenadas por banner_order, imagens em WebP */
+export async function getBannerSeries(): Promise<Series[]> {
+  const { data, error } = await supabase
+    .from('series')
+    .select('*')
+    .not('banner_order', 'is', null)
+    .order('banner_order', { ascending: true });
+  if (error) return [];
+  return data || [];
 }
 
 export async function getSeasons(seriesId: string): Promise<Season[]> {
@@ -456,6 +466,7 @@ export default {
   getMovieById,
   getSeriesById,
   getSeriesByTmdbId,
+  getBannerSeries,
   getSeasons,
   getEpisodes,
   getUserSettings,

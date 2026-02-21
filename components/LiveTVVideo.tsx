@@ -4,6 +4,7 @@ import { isNativePlatform, playNative } from '../services/nativePlayerService';
 interface LiveTVVideoProps {
   streamUrl: string;
   channelName: string;
+  logoUrl?: string;
   isYouTube?: boolean;
   onBack?: () => void;
 }
@@ -11,12 +12,12 @@ interface LiveTVVideoProps {
 /**
  * Player de vídeo para LiveTV (Canais).
  * - Sem vinheta (zapping ágil).
- * - Capacitor (Fire Stick/TV Box): ExoPlayer nativo. Fallback playNative se .m3u8 falhar no WebView.
- * - Browser: <video> HTML nativo (sem HLS.js).
+ * - Capacitor (Fire Stick/TV Box): ExoPlayer nativo.
+ * - Browser: <video> HTML5 nativo (sem HLS.js, sem proxy).
+ * - Streams MP4/WebM/OGG: compatíveis. M3U8: apenas Safari (HLS nativo).
  * - Áudio: desmutado após play (TV Box).
- * - object-contain para proporção correta + spinner de carregamento.
  */
-const LiveTVVideo: React.FC<LiveTVVideoProps> = ({ streamUrl, channelName, isYouTube }) => {
+const LiveTVVideo: React.FC<LiveTVVideoProps> = ({ streamUrl, channelName, logoUrl, isYouTube }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const nativeLaunchedRef = useRef<string | null>(null);
   const [muted, setMuted] = useState(true);
@@ -67,17 +68,22 @@ const LiveTVVideo: React.FC<LiveTVVideoProps> = ({ streamUrl, channelName, isYou
 
   if (isNativePlatform()) {
     return (
-      <div className="w-full h-full bg-black flex items-center justify-center">
+      <div className="absolute inset-0 w-full h-full min-w-full min-h-full bg-black flex flex-col items-center justify-center gap-4">
+        {logoUrl ? (
+          <img src={logoUrl} alt="" className="h-24 w-auto object-contain opacity-90" onError={e => (e.currentTarget.style.display = 'none')} />
+        ) : (
+          <span className="text-4xl font-black text-white/30">{channelName.substring(0, 2).toUpperCase()}</span>
+        )}
         <div className="flex flex-col items-center gap-3">
-          <div className="w-12 h-12 border-4 border-red-600 border-t-transparent rounded-full animate-spin" />
-          <p className="text-white/40 text-xs uppercase tracking-widest">Abrindo player...</p>
+          <div className="w-10 h-10 border-2 border-red-600 border-t-transparent rounded-full animate-spin" />
+          <p className="text-white/40 text-[10px] uppercase tracking-widest">Abrindo player...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="relative w-full h-full bg-black flex items-center justify-center">
+    <div className="absolute inset-0 w-full h-full min-w-full min-h-full bg-black flex items-center justify-center">
       {loading && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 z-10">
           <div className="w-12 h-12 border-4 border-red-600 border-t-transparent rounded-full animate-spin" />
@@ -92,7 +98,7 @@ const LiveTVVideo: React.FC<LiveTVVideoProps> = ({ streamUrl, channelName, isYou
         muted={muted}
         preload="auto"
         controls={false}
-        className="w-full h-full object-contain"
+        className="absolute inset-0 w-full h-full min-w-full min-h-full object-cover"
         crossOrigin={streamUrl.includes('supabase') ? 'anonymous' : undefined}
         onLoadedData={() => setLoading(false)}
         onError={() => {

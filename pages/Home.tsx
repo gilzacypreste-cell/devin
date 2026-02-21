@@ -127,6 +127,7 @@ const Home: React.FC<HomeProps> = ({
   onPlayMedia
 }) => {
   const [filter, setFilter] = useState<string | null>(null);
+  const [backdropUrl, setBackdropUrl] = useState<string>('');
   const bgRef = useRef<HTMLDivElement>(null);
 
   const movieGenreEntries = useMemo(() => Array.from(moviesByGenre.entries()), [moviesByGenre]);
@@ -173,25 +174,45 @@ const Home: React.FC<HomeProps> = ({
   }, [movies, series]);
 
   return (
-    <div className="w-full space-y-4 pb-20 animate-fade-in relative">
-      {/* Hero Banner */}
-      {!filter && (
-        <div className="mt-0 relative z-0 w-full flex flex-col" style={{ height: '100vh', minHeight: '100vh' }}>
-          <div className="flex-1 min-h-0 overflow-hidden relative" data-nav-row="0">
-            <HeroBanner onPlayMedia={onPlayMedia} onSelectMedia={onSelectMedia} dbMedia={allContent} />
-          </div>
-          {/* Platforms Bar */}
-          <div
-            className="w-full flex-shrink-0 flex items-center justify-center py-4 relative z-10"
-            style={{
-              background: 'linear-gradient(180deg, rgba(13,11,26,0) 0%, rgba(13,11,26,0.95) 50%, #090912 100%)',
-            }}
-            data-nav-row="1"
-          >
-            <StreamingPlatforms onSelectPlatform={(name) => setFilter(name)} />
-          </div>
+    <div className="relative w-full min-h-screen overflow-hidden">
+      {/* Fundo blur — igual Kids */}
+      {!filter && backdropUrl && (
+        <div className="fixed inset-0 z-0 transition-opacity duration-700">
+          <img
+            src={backdropUrl}
+            alt=""
+            className="w-full h-full object-cover"
+            style={{ filter: 'blur(60px) brightness(0.4)', transform: 'scale(1.15)' }}
+          />
+          <div className="absolute inset-0 bg-black/50" />
         </div>
       )}
+
+      <div className="relative z-10 w-full space-y-4 pb-20 animate-fade-in">
+        {/* Hero Banner — card vidro igual Kids */}
+        {!filter && (
+          <div className="mt-0 relative z-0 w-full flex flex-col" style={{ height: '100vh', minHeight: '100vh' }}>
+            <div className="flex-1 min-h-0 overflow-hidden relative" data-nav-row="0">
+              <HeroBanner
+                variant="glass"
+                onPlayMedia={onPlayMedia}
+                onSelectMedia={onSelectMedia}
+                dbMedia={allContent}
+                onBackdropChange={(url) => setBackdropUrl(url)}
+              />
+            </div>
+            {/* Platforms Bar — banner estende até os cards (sem gap) */}
+            <div
+              className="w-full flex-shrink-0 flex items-center justify-center pt-0 pb-3 relative z-10"
+              style={{
+                background: 'linear-gradient(180deg, rgba(13,11,26,0) 0%, rgba(13,11,26,0.95) 50%, #090912 100%)',
+              }}
+              data-nav-row="1"
+            >
+              <StreamingPlatforms onSelectPlatform={(name) => setFilter(name)} />
+            </div>
+          </div>
+        )}
 
       {/* Main Content Area */}
       <div className="modern-home-content relative z-20">
@@ -221,7 +242,7 @@ const Home: React.FC<HomeProps> = ({
                 onClick={() => setFilter(null)}
                 tabIndex={0}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setFilter(null); } }}
-                className="px-8 py-3 rounded-full text-[10px] font-black uppercase tracking-[0.3em] overflow-hidden group relative focus:outline-none focus:ring-2 focus:ring-[#E50914] bg-white/[0.05] border border-white/10 transition-all duration-300"
+                className="px-8 py-3 rounded-full text-[10px] font-black uppercase tracking-[0.3em] overflow-hidden group relative focus:outline-none focus:ring-2 focus:ring-white/35 bg-white/[0.05] border border-white/10 transition-all duration-300"
               >
                 <span className="relative z-10">Limpar Filtro</span>
                 <div className="absolute inset-0 bg-[#E50914]/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
@@ -261,6 +282,7 @@ const Home: React.FC<HomeProps> = ({
             onPlay={onPlayMedia}
           />
         )}
+      </div>
       </div>
     </div>
   );

@@ -107,13 +107,16 @@ export const useSpatialNav = () => useContext(SpatialNavContext);
 // ALGORITMO DE NAVEGAÇÃO ESPACIAL
 // ═══════════════════════════════════════════════════════════
 
-/** Encontra todas as rows (data-nav-row) no DOM, ordenadas */
+/** Encontra todas as rows (data-nav-row) no DOM que têm itens navegáveis, ordenadas */
 function getAllRows(container?: HTMLElement | null): number[] {
   const root = container || document;
   const rows = new Set<number>();
   root.querySelectorAll('[data-nav-row]').forEach(el => {
     const r = parseInt(el.getAttribute('data-nav-row') || '-1');
-    if (r >= 0) rows.add(r);
+    if (r >= 0) {
+      const items = el.querySelectorAll('[data-nav-item]');
+      if (items.length > 0) rows.add(r);
+    }
   });
   return Array.from(rows).sort((a, b) => a - b);
 }
@@ -599,6 +602,10 @@ export const SpatialNavProvider: React.FC<SpatialNavProviderProps> = ({ children
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
+      // ArrowLeft em botão voltar: deixar o componente tratar (não interceptar)
+      const target = e.target as HTMLElement;
+      if (e.key === 'ArrowLeft' && target?.closest?.('[data-nav-back]')) return;
+
       // Tab/Shift+Tab para alternar entre focus groups
       if (e.key === 'Tab') {
         const groups = getGroups();
@@ -767,8 +774,9 @@ export const SpatialNavProvider: React.FC<SpatialNavProviderProps> = ({ children
       }
     };
 
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    // Capture phase: process arrow keys before any child handler (back button, etc.)
+    window.addEventListener('keydown', handler, { capture: true });
+    return () => window.removeEventListener('keydown', handler, { capture: true });
   }, [setPosition, getActiveContainer, getGroups, nextFocusGroup, prevFocusGroup, popFocusTrap]);
 
   // Foco inicial (TV Box: retry para quando a Home/Login ainda está renderizando)

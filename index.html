@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,29 +16,32 @@
           var codeStr=key===' '?'Space':(key.indexOf('Arrow')===0||key==='Enter'||key==='Escape'||key==='Backspace'||key==='Tab'?key:'Key'+key);
           var el=document.activeElement;
           var inInput=el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable);
+          var isLivtvSearch=el&&el.getAttribute&&el.getAttribute('data-livetv-search')==='true';
           var isFocusable=el&&(el.tagName==='BUTTON'||el.tagName==='A'||el.hasAttribute('tabindex')||el.hasAttribute('data-nav-item'));
           try{
             var opts={key:key,code:codeStr,keyCode:c,which:c,bubbles:true,cancelable:true,composed:true};
-            if(inInput){
+            if(inInput&&isLivtvSearch&&(key==='ArrowUp'||key==='ArrowDown')){
+              window.dispatchEvent(new KeyboardEvent('keydown',opts));
+            }else if(inInput){
               el.dispatchEvent(new KeyboardEvent('keydown',opts));
             }else if(isFocusable){
               var ev=new KeyboardEvent('keydown',opts);
               el.dispatchEvent(ev);
-              if(key==='Enter'&&(el.tagName==='BUTTON'||el.tagName==='A')) el.click();
-              if(!ev.defaultPrevented) window.dispatchEvent(new KeyboardEvent('keydown',opts));
+              if((key==='Enter'||key===' ')&&(el.tagName==='BUTTON'||el.tagName==='A')) el.click();
             }else{
               window.dispatchEvent(new KeyboardEvent('keydown',opts));
             }
           }catch(e){
             try{var ev2=document.createEvent('Event');ev2.initEvent('keydown',true,true);ev2.key=key;ev2.keyCode=c;ev2.which=c;window.dispatchEvent(ev2);}catch(e3){}
           }
-          // Debug overlay removido para produção
         };
         window.__canExitApp=false;
       })();
     </script>
     <!-- Removed Tailwind CDN to fix production error -->
     <!-- FontAwesome was also causing issues, relying on Lucide React now -->
+    <!-- Supabase: preconnect para reduzir latência na primeira requisição de canais -->
+    <link rel="preconnect" href="https://ugjnylhmjkyagnyxvenk.supabase.co">
     <!-- Google Fonts: preload non-blocking (evita render-blocking) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

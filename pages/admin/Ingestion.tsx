@@ -638,7 +638,7 @@ const Ingestion: React.FC = () => {
                                                         type="checkbox"
                                                         checked={selectedYears.has(year)}
                                                         onChange={() => toggleYear(year)}
-                                                        className="rounded border-white/20 bg-black/20 text-red-600 focus:ring-offset-0 focus:ring-red-500"
+                                                        className="rounded border-white/20 bg-black/20 text-red-600 focus:ring-offset-0 focus:ring-white/35"
                                                     />
                                                     <span className="font-bold text-white flex-1">{year}</span>
                                                     <span className="text-xs text-white/40">

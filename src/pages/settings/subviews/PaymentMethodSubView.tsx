@@ -89,7 +89,7 @@ export const PaymentMethodSubView: React.FC<PaymentMethodSubViewProps> = ({
                                 <p className="text-[9px] font-black uppercase text-white/30 ml-4">NÚMERO DO CARTÃO</p>
                                 <div
                                     onClick={() => isEditingCard && setFocusedField('number')}
-                                    className={`w-full vision-btn py-4 px-6 rounded-2xl border ${focusedField === 'number' && isEditingCard ? 'border-red-600/50 bg-white/10' : 'border-white/5'} font-bold tracking-widest h-14 flex items-center`}
+                                    className={`w-full vision-btn py-4 px-6 rounded-2xl border ${focusedField === 'number' && isEditingCard ? 'border-white/35 bg-white/10' : 'border-white/5'} font-bold tracking-widest h-14 flex items-center`}
                                 >
                                     {cardNumber || 'Digite o número'}
                                 </div>
@@ -98,7 +98,7 @@ export const PaymentMethodSubView: React.FC<PaymentMethodSubViewProps> = ({
                                 <p className="text-[9px] font-black uppercase text-white/30 ml-4">TITULAR</p>
                                 <div
                                     onClick={() => isEditingCard && setFocusedField('holder')}
-                                    className={`w-full vision-btn py-4 px-6 rounded-2xl border ${focusedField === 'holder' && isEditingCard ? 'border-red-600/50 bg-white/10' : 'border-white/5'} font-bold h-14 flex items-center`}
+                                    className={`w-full vision-btn py-4 px-6 rounded-2xl border ${focusedField === 'holder' && isEditingCard ? 'border-white/35 bg-white/10' : 'border-white/5'} font-bold h-14 flex items-center`}
                                 >
                                     {cardHolder || 'Nome impresso'}
                                 </div>
@@ -108,7 +108,7 @@ export const PaymentMethodSubView: React.FC<PaymentMethodSubViewProps> = ({
                                     <p className="text-[9px] font-black uppercase text-white/30 ml-4">VALIDADE</p>
                                     <div
                                         onClick={() => isEditingCard && setFocusedField('expiry')}
-                                        className={`w-full vision-btn py-4 px-6 rounded-2xl border ${focusedField === 'expiry' && isEditingCard ? 'border-red-600/50 bg-white/10' : 'border-white/5'} font-bold h-14 flex items-center`}
+                                        className={`w-full vision-btn py-4 px-6 rounded-2xl border ${focusedField === 'expiry' && isEditingCard ? 'border-white/35 bg-white/10' : 'border-white/5'} font-bold h-14 flex items-center`}
                                     >
                                         {cardExpiry || 'MM/AA'}
                                     </div>

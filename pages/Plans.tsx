@@ -129,7 +129,7 @@ const Plans: React.FC<PlansProps> = ({ onPlanSelected }) => {
                 relative flex-1 max-w-[320px] rounded-3xl p-8 flex flex-col items-center text-center
                 transition-all duration-300 ease-out outline-none cursor-pointer
                 ${isFocused
-                  ? 'scale-105 shadow-2xl shadow-[#E50914]/30 ring-2 ring-[#E50914] bg-white/10'
+                  ? 'scale-105 shadow-2xl shadow-[#E50914]/30 ring-2 ring-white/35 bg-white/10'
                   : 'scale-95 opacity-60 bg-white/5 hover:bg-white/8'
                 }
                 ${selecting ? 'pointer-events-none' : ''}

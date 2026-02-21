@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSpatialNav } from '@/hooks/useSpatialNavigation';
-import { channelsService } from '@/services/channelsService';
+import { channelsService, getCachedChannelsSync } from '@/services/channelsService';
 import { initEPG } from '@/services/epgService';
-import { getBufferPreloadManager } from '@/services/bufferPreloadService';
 import { playNavigateSound, playSelectSound, playBackSound } from '@/utils/soundEffects';
 import { Channel } from '@/types';
 
@@ -14,6 +13,15 @@ import LivePlayerArea from '@/src/pages/livetv/LivePlayerArea';
 import EPGPanel from '@/src/pages/livetv/EPGPanel';
 import ZappingOSD from '@/src/pages/livetv/ZappingOSD';
 import { CATEGORIES } from '@/src/pages/livetv/constants';
+
+/** Canal padrão: Globo Vitória ES — nome contém globo + (vitoria|vitória) + es */
+function findGloboVitoriaES(channels: Channel[]): Channel | null {
+  const n = (s: string) => s.toLowerCase().normalize('NFD').replace(/\u0300/g, '');
+  return channels.find(c => {
+    const name = n(c.name);
+    return name.includes('globo') && (name.includes('vitoria') || name.includes('vitória')) && name.includes('es');
+  }) ?? null;
+}
 
 const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const navigate = useNavigate();
@@ -27,47 +35,101 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   // --- STATE ---
   const [channels, setChannels] = useState<Channel[]>([]);
   const [activeCategoryId, setActiveCategoryId] = useState('all');
-  const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
+  const [isSidebarExpanded, setIsSidebarExpanded] = useState(true); // Expandido por padrão para navegação fácil
   const [selectedChannel, setSelectedChannel] = useState<Channel | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // UI States
-  const [isMenuOpen, setIsMenuOpen] = useState(true); // Start with menu open
+  // UI States — menu aberto desde o início para exibir canais; vinheta desativada
+  const [showVinheta, setShowVinheta] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(true); // Aberto desde o início para mostrar lista de canais
   const [showChannelGuide, setShowChannelGuide] = useState(false); // EPG Full View
+  const [focusedEpgButtonIndex, setFocusedEpgButtonIndex] = useState(0); // 0 = Guia Completo, 1 = Qualidade, 2 = Fechar
   const [epgReady, setEpgReady] = useState(false);
   const [showZappingOSD, setShowZappingOSD] = useState(false);
 
   // Focus Management
-  const [focusArea, setFocusArea] = useState<'sidebar' | 'channels'>('channels'); // 'sidebar' | 'channels'
+  const [focusArea, setFocusArea] = useState<'sidebar' | 'header' | 'channels'>('channels');
   const [focusedCategoryIndex, setFocusedCategoryIndex] = useState(0);
+  const [focusedHeaderIndex, setFocusedHeaderIndex] = useState(0); // 0 = Guia, 1 = Busca
   const [focusedChannelIndex, setFocusedChannelIndex] = useState(0);
 
   // Refs
   const channelListRef = useRef<HTMLDivElement>(null);
+  const epgCloseBtnRef = useRef<HTMLButtonElement>(null);
   const zappingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const preloadManager = getBufferPreloadManager();
+  const menuAutoHideRef = useRef<NodeJS.Timeout | null>(null);
+  const hasInitialFocusRef = useRef(false);
+  const keyDebounceRef = useRef<{ key: string; ts: number }>({ key: '', ts: 0 });
+  const KEY_DEBOUNCE_MS = 150;
+  const MENU_AUTO_HIDE_MS = 5000;
+
+  const startMenuAutoHide = useCallback(() => {
+    if (menuAutoHideRef.current) clearTimeout(menuAutoHideRef.current);
+    menuAutoHideRef.current = setTimeout(() => {
+      setIsMenuOpen(false);
+      menuAutoHideRef.current = null;
+    }, MENU_AUTO_HIDE_MS);
+  }, []);
+
+  const resetMenuAutoHide = useCallback(() => {
+    if (menuAutoHideRef.current) clearTimeout(menuAutoHideRef.current);
+    menuAutoHideRef.current = null;
+    if (isMenuOpen) startMenuAutoHide();
+  }, [isMenuOpen, startMenuAutoHide]);
+
+  const handleVinhetaEnd = useCallback(() => {
+    setShowVinheta(false);
+    setIsMenuOpen(true);
+    startMenuAutoHide();
+  }, [startMenuAutoHide]);
 
   // --- DATA LOADING ---
+  // Hidratação síncrona do cache para exibir canal imediatamente
+  useEffect(() => {
+    const cached = getCachedChannelsSync();
+    if (cached.length > 0) {
+      setChannels(cached);
+      const defaultCh = findGloboVitoriaES(cached) ?? cached[0];
+      setSelectedChannel(defaultCh);
+      if (defaultCh?.stream_url) localStorage.setItem('redx_last_stream_url', defaultCh.stream_url);
+      return;
+    }
+    // Fallback: último canal/stream do localStorage para começar a reproduzir antes do load
+    const lastName = localStorage.getItem('redx_last_channel');
+    const lastStream = localStorage.getItem('redx_last_stream_url');
+    if (lastName && lastStream) {
+      const placeholder: Channel = {
+        name: lastName,
+        logo: '',
+        category: 'Geral',
+        stream_url: lastStream,
+      };
+      setSelectedChannel(placeholder);
+    }
+  }, []);
+
   useEffect(() => {
     const loadChannels = async () => {
-      const all = await channelsService.loadChannels();
-      setChannels(all);
-
-      // Select first channel if none selected
-      if (all.length > 0 && !selectedChannel) {
-        // Try to recover last channel from history or default to first
-        const lastChannelId = localStorage.getItem('redx_last_channel');
-        const found = all.find(c => c.name === lastChannelId) || all[0];
-
-        // Don't auto-play yet, just set it as "selected" for UI
-        setSelectedChannel(found);
-
-        // Start EPG
-        initEPG().then(() => setEpgReady(true));
+      const all = await channelsService.loadChannels((fresh) => setChannels(fresh));
+      if (all.length > 0) {
+        setSelectedChannel(prev => {
+          const globo = findGloboVitoriaES(all);
+          const next = !prev ? (globo ?? all[0]) : (all.find(c => c.id === prev.id || c.name === prev.name) ?? globo ?? all[0]);
+          if (next?.stream_url) localStorage.setItem('redx_last_stream_url', next.stream_url);
+          return next;
+        });
+        const startEPG = () => {
+          if ('requestIdleCallback' in window) {
+            (window as any).requestIdleCallback(() => initEPG().then(() => setEpgReady(true)), { timeout: 2000 });
+          } else {
+            setTimeout(() => initEPG().then(() => setEpgReady(true)), 0);
+          }
+        };
+        startEPG();
       }
     };
     loadChannels();
-  }, []); // Run once
+  }, []);
 
   // --- FILTERING ---
   const filteredChannels = useMemo(() => {
@@ -103,7 +165,7 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
 
   // Scroll to focused channel
   useEffect(() => {
-    if (isMenuOpen && focusArea === 'channels' && channelListRef.current) {
+    if (isMenuOpen && focusArea === 'channels' && channelListRef.current && filteredChannels.length > 0) {
       const item = channelListRef.current.children[focusedChannelIndex] as HTMLElement;
       if (item) {
         item.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -111,50 +173,75 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
     }
   }, [focusedChannelIndex, isMenuOpen, focusArea]);
 
+  // EPG: focar botão fechar quando focusedEpgButtonIndex === 2
+  useEffect(() => {
+    if (showChannelGuide && focusedEpgButtonIndex === 2) epgCloseBtnRef.current?.focus();
+  }, [showChannelGuide, focusedEpgButtonIndex]);
+
+  // Focus trap: ao abrir menu, forçar foco no primeiro canal (D-pad / TV Box)
+  useEffect(() => {
+    if (!isMenuOpen) {
+      hasInitialFocusRef.current = false;
+      return;
+    }
+    if (filteredChannels.length === 0) return;
+    const t = setTimeout(() => {
+      setFocusArea('channels');
+      setFocusedChannelIndex(0);
+      hasInitialFocusRef.current = true;
+    }, 100);
+    return () => clearTimeout(t);
+  }, [isMenuOpen, filteredChannels.length]);
+
   // --- HANDLERS ---
 
   const handleChannelSelect = useCallback((channel: Channel) => {
     if (selectedChannel?.name === channel.name) {
-      // Toggle Menu if already selected
-      setIsMenuOpen(!isMenuOpen);
+      // Mesmo canal: manter menu aberto (controle remoto — não fechar ao clicar)
       return;
     }
 
     setSelectedChannel(channel);
     localStorage.setItem('redx_last_channel', channel.name);
+    if (channel.stream_url) localStorage.setItem('redx_last_stream_url', channel.stream_url);
 
     // Show OSD
     setShowZappingOSD(true);
     if (zappingTimeoutRef.current) clearTimeout(zappingTimeoutRef.current);
     zappingTimeoutRef.current = setTimeout(() => setShowZappingOSD(false), 5000);
 
-    // Close menu on select? Optional. Let's keep it open if user is browsing
-    // But for "TV feel", usually selects and closes or keeps playing preview.
-    // Let's keep menu open to browse, but if they want to fullscreen they press Right or Back.
-  }, [selectedChannel, isMenuOpen]);
+    // Menu permanece aberto para navegação contínua; fechar com ← ou Back.
+  }, [selectedChannel]);
 
-  // Preload Buffer Logic (Optimized)
+  // Preload HLS removido — página de canais usa apenas HTML5 nativo (sem HLS.js/proxy)
+
+  // Reset menu auto-hide em qualquer interação (teclado, mouse, toque)
   useEffect(() => {
-    if (selectedChannel?.stream_url) {
-      // If native player (TV Box), maybe preloading isn't needed as much if using ExoPlayer?
-      // But we can preload next channel in list?
-      // Use bufferPreloadService to preload current channel buffering if using HTML5 player
-      // or next channel.
-      // For now, let's preload the *next* channel in the list to trigger fast zapping
-      const idx = filteredChannels.findIndex(c => c.name === selectedChannel.name);
-      if (idx !== -1) {
-        const nextCh = filteredChannels[(idx + 1) % filteredChannels.length];
-        if (nextCh?.stream_url && !nextCh.stream_url.includes('youtube')) {
-          preloadManager.preloadInitialSegments(nextCh.stream_url, nextCh.name);
-        }
-      }
-    }
-    return () => preloadManager.cancelAll();
-  }, [selectedChannel, filteredChannels, preloadManager]);
+    const onActivity = () => { if (isMenuOpen && !showVinheta) resetMenuAutoHide(); };
+    window.addEventListener('keydown', onActivity);
+    window.addEventListener('mousedown', onActivity);
+    window.addEventListener('touchstart', onActivity);
+    return () => {
+      window.removeEventListener('keydown', onActivity);
+      window.removeEventListener('mousedown', onActivity);
+      window.removeEventListener('touchstart', onActivity);
+    };
+  }, [isMenuOpen, showVinheta, resetMenuAutoHide]);
 
   // --- KEYBOARD HANDLING (REMOTE CONTROL) ---
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Debounce: evita key repeat do controle remoto (1 ação por toque)
+      const now = Date.now();
+      const k = e.key;
+      if (k !== 'Backspace' && k !== 'Escape') {
+        if (keyDebounceRef.current.key === k && now - keyDebounceRef.current.ts < KEY_DEBOUNCE_MS) {
+          e.preventDefault();
+          return;
+        }
+        keyDebounceRef.current = { key: k, ts: now };
+      }
+
       // 1. Back/Escape
       if (e.key === 'Backspace' || e.key === 'Escape') {
         e.preventDefault();
@@ -177,6 +264,40 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
         return;
       }
 
+      // 1b. Guia EPG aberto: navegação por controle remoto (setas entre botões; Enter ativa o focado)
+      if (showChannelGuide) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          if (focusedEpgButtonIndex === 0) {
+            setShowChannelGuide(false);
+            playBackSound();
+          } else {
+            playNavigateSound();
+            setFocusedEpgButtonIndex(prev => prev - 1);
+          }
+          return;
+        }
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          playNavigateSound();
+          setFocusedEpgButtonIndex(prev => Math.min(2, prev + 1));
+          return;
+        }
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          playSelectSound();
+          if (focusedEpgButtonIndex === 2) {
+            setShowChannelGuide(false);
+            playBackSound();
+          } else {
+            const focusedBtn = document.querySelector(`[data-epg-button="${focusedEpgButtonIndex}"]`) as HTMLButtonElement;
+            if (focusedBtn) focusedBtn.click();
+          }
+          return;
+        }
+        return;
+      }
+
       // 2. Menu Closed (Fullscreen Zapping)
       if (!isMenuOpen) {
         if (e.key === 'ArrowUp') { // Next Channel
@@ -189,30 +310,98 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
           const currentIdx = filteredChannels.findIndex(c => c.name === selectedChannel?.name);
           const prevIdx = (currentIdx - 1 + filteredChannels.length) % filteredChannels.length;
           handleChannelSelect(filteredChannels[prevIdx]);
-        } else if (e.key === 'ArrowLeft' || e.key === 'Enter') { // Open Menu
+        } else if (e.key === 'ArrowLeft' || e.key === 'Enter' || e.key === ' ') { // Open Menu (Space = OK em alguns controles)
           playSelectSound();
           setIsMenuOpen(true);
           setFocusArea('channels');
         } else if (e.key === 'ArrowRight') { // Info / EPG
           setShowChannelGuide(true);
+          setFocusedEpgButtonIndex(0);
         }
         return;
       }
 
       // 3. Menu Open (Navigation)
       if (isMenuOpen) {
+        // Se input de busca está focado, ArrowDown/Up movem para lista de canais
+        const isSearchFocused = (document.activeElement as HTMLElement)?.getAttribute?.('data-livetv-search') === 'true';
+        if (isSearchFocused) {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            playNavigateSound();
+            setFocusArea('channels');
+            setFocusedChannelIndex(e.key === 'ArrowDown' ? 0 : Math.max(0, filteredChannels.length - 1));
+          }
+          return;
+        }
+
+        // Área header: Guia (0) e Busca (1)
+        if (focusArea === 'header') {
+          if (e.key === 'ArrowLeft') {
+            playNavigateSound();
+            if (focusedHeaderIndex === 0) {
+              setFocusArea('sidebar');
+              setIsSidebarExpanded(true);
+              setFocusedCategoryIndex(0);
+            } else {
+              setFocusedHeaderIndex(0);
+            }
+          } else if (e.key === 'ArrowRight') {
+            playNavigateSound();
+            setFocusedHeaderIndex(prev => (prev >= 1 ? 1 : prev + 1));
+          } else if (e.key === 'ArrowDown') {
+            // ArrowDown: header → sidebar (Voltar + gêneros) — não pular o menu lateral
+            playNavigateSound();
+            setFocusArea('sidebar');
+            setIsSidebarExpanded(true);
+            setFocusedCategoryIndex(-1); // Começar no botão Voltar
+          } else if (e.key === 'ArrowUp') {
+            playNavigateSound();
+            setFocusArea('sidebar');
+            setFocusedCategoryIndex(-1); // Botão Voltar
+          } else if (e.key === 'Enter' || e.key === ' ') {
+            playSelectSound();
+            if (focusedHeaderIndex === 0) {
+              setShowChannelGuide(true);
+            }
+            // focusedHeaderIndex === 1: busca já recebe foco, teclas vão para input
+          }
+          return;
+        }
+
         if (e.key === 'ArrowUp') {
           playNavigateSound();
           if (focusArea === 'sidebar') {
-            setFocusedCategoryIndex(prev => Math.max(0, prev - 1));
-          } else {
-            setFocusedChannelIndex(prev => Math.max(0, prev - 1));
+            if (focusedCategoryIndex === -1) {
+              // No botão Voltar: ir para header
+              setFocusArea('header');
+              setFocusedHeaderIndex(0);
+            } else if (focusedCategoryIndex === 0) {
+              setFocusedCategoryIndex(-1); // Ir para botão Voltar
+            } else {
+              setFocusedCategoryIndex(prev => prev - 1);
+            }
+          } else if (focusArea === 'channels') {
+            if (focusedChannelIndex === 0) {
+              // Sair dos canais: ir para sidebar (gêneros) — não pular
+              setFocusArea('sidebar');
+              setIsSidebarExpanded(true);
+              setFocusedCategoryIndex(CATEGORIES.length - 1);
+            } else {
+              setFocusedChannelIndex(prev => prev - 1);
+            }
           }
         } else if (e.key === 'ArrowDown') {
           playNavigateSound();
           if (focusArea === 'sidebar') {
-            setFocusedCategoryIndex(prev => Math.min(CATEGORIES.length - 1, prev + 1));
-          } else {
+            if (focusedCategoryIndex >= CATEGORIES.length - 1) {
+              // Sair do sidebar: ir para lista de canais
+              setFocusArea('channels');
+              setFocusedChannelIndex(0);
+            } else {
+              setFocusedCategoryIndex(prev => Math.min(CATEGORIES.length - 1, prev + 1));
+            }
+          } else if (focusArea === 'channels') {
             setFocusedChannelIndex(prev => Math.min(filteredChannels.length - 1, prev + 1));
           }
         } else if (e.key === 'ArrowLeft') {
@@ -224,23 +413,32 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
         } else if (e.key === 'ArrowRight') {
           if (focusArea === 'sidebar') {
             playNavigateSound();
-            setFocusArea('channels');
+            setFocusArea('header');
+            setFocusedHeaderIndex(0);
             setIsSidebarExpanded(false);
+          } else if (focusArea === 'header') {
+            playNavigateSound();
+            setFocusedHeaderIndex(1);
           } else {
-            // Close menu if going right from channels?
-            // Or maybe focus EPG button in header?
-            // For now, close menu and go fullscreen
-            //  setIsMenuOpen(false);
+            // Fechar menu e ir para tela cheia (zapping)
+            playNavigateSound();
+            setIsMenuOpen(false);
           }
-        } else if (e.key === 'Enter') {
+        } else if (e.key === 'Enter' || e.key === ' ') {
           playSelectSound();
           if (focusArea === 'sidebar') {
+            if (focusedCategoryIndex === -1) {
+              if (onBack) onBack();
+              else navigate('/');
+              playBackSound();
+              return;
+            }
             const cat = CATEGORIES[focusedCategoryIndex];
             setActiveCategoryId(cat.id);
             setFocusArea('channels');
             setFocusedChannelIndex(0);
             setIsSidebarExpanded(false);
-          } else {
+          } else if (focusArea === 'channels' && filteredChannels[focusedChannelIndex]) {
             handleChannelSelect(filteredChannels[focusedChannelIndex]);
           }
         }
@@ -259,17 +457,33 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
     selectedChannel,
     handleChannelSelect,
     onBack,
-    navigate
+    navigate,
+    focusedHeaderIndex,
+    focusedEpgButtonIndex
   ]);
 
   // Sync category selection with focus when pressing Enter (handled in keydown, but Visual feedback needed)
   // Also sync visual focus style
 
   return (
-    <div className="relative w-screen h-screen bg-black overflow-hidden font-sans text-white">
+    <div className="relative w-screen h-screen min-w-full min-h-screen bg-black overflow-hidden font-sans text-white">
 
-      {/* 1. LAYER: VIDEO PLAYER (Always rendered, Z-Index 0) */}
+      {/* 1. LAYER: VIDEO PLAYER (Always rendered, Z-Index 0) — carrega Globo Vitória ES durante vinheta */}
       <LivePlayerArea selectedChannel={selectedChannel} isMenuOpen={isMenuOpen} />
+
+      {/* VINHETA: fullscreen responsiva — ao terminar, abre canal com menu */}
+      {showVinheta && (
+        <div className="absolute inset-0 z-50 w-full h-full flex items-center justify-center bg-black">
+          <video
+            className="w-full h-full object-contain"
+            src="/vinheta.mp4"
+            autoPlay
+            muted
+            playsInline
+            onEnded={handleVinhetaEnd}
+          />
+        </div>
+      )}
 
       {/* 2. LAYER: UI OVERLAYS (Z-Index 10+) */}
 
@@ -312,6 +526,8 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
           setShowChannelGuide={setShowChannelGuide}
+          focusArea={focusArea}
+          focusedHeaderIndex={focusedHeaderIndex}
           focusedIndex={focusArea === 'channels' ? focusedChannelIndex : -1}
           selectedChannel={selectedChannel}
           epgReady={epgReady}
@@ -325,8 +541,12 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
       {showChannelGuide && selectedChannel && (
         <div className="absolute inset-0 z-30 bg-black/80 backdrop-blur-xl flex items-center justify-center p-10 animate-in fade-in duration-300">
           <button
+            ref={epgCloseBtnRef}
+            data-epg-button="2"
             onClick={() => setShowChannelGuide(false)}
-            className="absolute top-8 right-8 p-3 rounded-full bg-white/10 hover:bg-white/20 transition-all text-white"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setShowChannelGuide(false); playBackSound(); } }}
+            className={`absolute top-8 right-8 p-3 rounded-full transition-all text-white focus:outline-none focus:ring-2 focus:ring-white/35 ${focusedEpgButtonIndex === 2 ? 'bg-white/20' : 'bg-white/10 hover:bg-white/20'}`}
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
           </button>
@@ -334,6 +554,7 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
             selectedChannel={selectedChannel}
             epgReady={epgReady}
             setShowChannelGuide={setShowChannelGuide}
+            focusedButtonIndex={focusedEpgButtonIndex}
           />
         </div>
       )}
