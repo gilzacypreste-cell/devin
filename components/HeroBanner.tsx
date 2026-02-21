@@ -45,26 +45,24 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
   const [trailerKey, setTrailerKey] = useState<string | null>(null);
   const [showTrailer, setShowTrailer] = useState(false);
   // Cache TMDB persistente em localStorage (sobrevive entre sessões)
-  const logoCache = useRef<Map<string, string | null>>(() => {
+  const logoCache = useRef<Map<string, string | null>>(null as unknown as Map<string, string | null>);
+  const trailerCache = useRef<Map<string, string | null>>(null as unknown as Map<string, string | null>);
+
+  // Lazy init — load caches from localStorage once
+  if (logoCache.current === null) {
     try {
       const saved = localStorage.getItem('redx-logo-cache');
-      if (!saved) return new Map();
-      const arr = JSON.parse(saved) as [string, string | null][];
-      return Array.isArray(arr) ? new Map(arr) : new Map();
-    } catch { return new Map(); }
-  });
-  const trailerCache = useRef<Map<string, string | null>>(() => {
+      const arr = saved ? JSON.parse(saved) as [string, string | null][] : [];
+      logoCache.current = Array.isArray(arr) ? new Map(arr) : new Map();
+    } catch { logoCache.current = new Map(); }
+  }
+  if (trailerCache.current === null) {
     try {
       const saved = localStorage.getItem('redx-trailer-cache');
-      if (!saved) return new Map();
-      const arr = JSON.parse(saved) as [string, string | null][];
-      return Array.isArray(arr) ? new Map(arr) : new Map();
-    } catch { return new Map(); }
-  });
-
-  // Inicializar os refs (lazy init)
-  if (typeof logoCache.current === 'function') logoCache.current = (logoCache.current as any)();
-  if (typeof trailerCache.current === 'function') trailerCache.current = (trailerCache.current as any)();
+      const arr = saved ? JSON.parse(saved) as [string, string | null][] : [];
+      trailerCache.current = Array.isArray(arr) ? new Map(arr) : new Map();
+    } catch { trailerCache.current = new Map(); }
+  }
 
   // Filtrar conteúdo — prioriza séries curadas do banner
   const bannerItems = useMemo(() => {

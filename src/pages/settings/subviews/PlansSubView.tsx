@@ -1,5 +1,4 @@
 import React from 'react';
-import { TitleCard } from '../components/TiltCard'; // Corrected import? No, file export is named TiltCard
 import { TiltCard } from '../components/TiltCard';
 
 interface PlansSubViewProps {
