@@ -1,9 +1,9 @@
-import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Media } from '../types';
 import { Play, Info, Plus, Clock } from 'lucide-react';
 import { playSelectSound } from '../utils/soundEffects';
-import { getLogo, getMediaDetailsByID } from '../services/tmdb';
+import { getMediaDetailsByID, getLogo, fetchBannerSeriesByIds, BANNER_TMDB_IDS } from '../services/tmdb';
 
 interface HeroBannerProps {
   mediaType?: 'movie' | 'tv' | 'all';
@@ -13,121 +13,93 @@ interface HeroBannerProps {
   onBackdropChange?: (url: string) => void;
 }
 
-// Trailers customizados (YouTube video ID)
 const TRAILER_OVERRIDES: Record<number, string> = {
-  37680: 'k13aNEQKawA', // Suits (Homens de Terno)
+  2288: 'C2ssQOyVJqQ',   // Prison Break
+  37680: 'k13aNEQKawA',   // Suits (Homens de Terno)
+  119051: 'f6wgSkW7giQ',  // Wandinha (Wednesday)
 };
-
-// TMDB IDs das séries curadas para o banner principal
-const BANNER_TMDB_IDS = [
-  1396,   // Breaking Bad
-  119051, // Wandinha
-  37680,  // Suits (Homens de Terno)
-  44217,  // Vikings
-  2691,   // Dois Homens e Meio
-  21510,  // Crimes do Colarinho Branco
-  46952,  // A Lista Negra
-  1405,   // Dexter
-  4604,   // Smallville
-];
+const POSTER_DURATION = 5000;   // 5s mostrando poster
+const TRAILER_DURATION = 15000; // 15s de trailer
+const LOGO_CACHE_KEY = 'redx-logo-cache-v2'; // v2 = só pt-BR/pt, sem en
+const TRAILER_CACHE_KEY = 'redx-trailer-cache';
 
 /**
- * HeroBanner — Versão 100% Supabase
- * Exibe séries curadas no banner principal com backdrop + info do conteúdo real.
+ * HeroBanner — Séries curadas (Prison Break, Suits, White Collar, Breaking Bad, Vikings, Dexter, Two and a Half Men, Wandinha)
+ * - Poster 5s → Trailer 15s → próximo slide
+ * - Logo: só pt-BR ou pt (sem inglês); fallback: título em pt-BR
  */
-// Tempo em ms
-const BACKDROP_DURATION = 5000;  // 5s mostrando só a imagem
-const TRAILER_DURATION = 15000;  // 15s de trailer antes de trocar
-
 const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia, onSelectMedia, dbMedia, onBackdropChange }) => {
+  const [bannerItems, setBannerItems] = useState<Media[]>([]);
+  const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [trailerKey, setTrailerKey] = useState<string | null>(null);
   const [showTrailer, setShowTrailer] = useState(false);
-  // Cache TMDB persistente em localStorage (sobrevive entre sessões)
-  const logoCache = useRef<Map<string, string | null>>(null as unknown as Map<string, string | null>);
-  const trailerCache = useRef<Map<string, string | null>>(null as unknown as Map<string, string | null>);
 
-  // Lazy init — load caches from localStorage once
-  if (logoCache.current === null) {
-    try {
-      const saved = localStorage.getItem('redx-logo-cache');
-      const arr = saved ? JSON.parse(saved) as [string, string | null][] : [];
-      logoCache.current = Array.isArray(arr) ? new Map(arr) : new Map();
-    } catch { logoCache.current = new Map(); }
-  }
-  if (trailerCache.current === null) {
-    try {
-      const saved = localStorage.getItem('redx-trailer-cache');
-      const arr = saved ? JSON.parse(saved) as [string, string | null][] : [];
-      trailerCache.current = Array.isArray(arr) ? new Map(arr) : new Map();
-    } catch { trailerCache.current = new Map(); }
-  }
+  const logoCache = useRef<Map<string, string | null>>(new Map());
+  const trailerCache = useRef<Map<string, string | null>>(new Map());
 
-  // Filtrar conteúdo — prioriza séries curadas do banner
-  const bannerItems = useMemo(() => {
-    if (!dbMedia || dbMedia.length === 0) return [];
-
-    let filtered = dbMedia;
-
-    // Filtrar por tipo se necessário
-    if (mediaType === 'movie') {
-      filtered = filtered.filter(m => m.type === 'movie');
-    } else if (mediaType === 'tv') {
-      filtered = filtered.filter(m => m.type === 'series');
-    }
-
-    // Apenas conteúdo com backdrop ou poster
-    const withImages = filtered.filter(m => m.backdrop || m.poster);
-
-    // Separar séries curadas (pela lista de TMDB IDs)
-    const curated: Media[] = [];
-    const rest: Media[] = [];
-
-    for (const item of withImages) {
-      if (item.tmdb_id && BANNER_TMDB_IDS.includes(Number(item.tmdb_id))) {
-        curated.push(item);
-      } else {
-        rest.push(item);
-      }
-    }
-
-    // Ordenar curadas na ordem definida na lista
-    curated.sort((a, b) => {
-      const ia = BANNER_TMDB_IDS.indexOf(Number(a.tmdb_id));
-      const ib = BANNER_TMDB_IDS.indexOf(Number(b.tmdb_id));
-      return ia - ib;
-    });
-
-    // Completar com outros (por rating) caso tenha menos de 9 curadas
-    const sortByRating = (a: Media, b: Media) => {
-      const ra = parseFloat(String(a.rating || '0'));
-      const rb = parseFloat(String(b.rating || '0'));
-      return rb - ra;
-    };
-    rest.sort(sortByRating);
-
-    return [...curated, ...rest].slice(0, 12);
-  }, [dbMedia, mediaType]);
-
-  // ═══ FLUXO: 5s backdrop → trailer entra → 15s de trailer → próximo ═══
+  // Carregar caches do localStorage
   useEffect(() => {
-    if (bannerItems.length <= 1 && !bannerItems[0]?.trailer_key && !trailerKey) return;
+    try {
+      const savedLogo = localStorage.getItem(LOGO_CACHE_KEY);
+      const arrLogo = savedLogo ? JSON.parse(savedLogo) as [string, string | null][] : [];
+      logoCache.current = Array.isArray(arrLogo) ? new Map(arrLogo) : new Map();
+    } catch { logoCache.current = new Map(); }
+    try {
+      const savedTrailer = localStorage.getItem(TRAILER_CACHE_KEY);
+      const arrTrailer = savedTrailer ? JSON.parse(savedTrailer) as [string, string | null][] : [];
+      trailerCache.current = Array.isArray(arrTrailer) ? new Map(arrTrailer) : new Map();
+    } catch { trailerCache.current = new Map(); }
+  }, []);
 
-    // Reset trailer ao trocar de item
+  // Buscar séries curadas do banner (Prison Break, Suits, White Collar, etc.)
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      try {
+        // Prioriza dbMedia que tenha as séries curadas; senão busca no TMDB
+        let items: Media[] = [];
+        if (dbMedia && dbMedia.length > 0) {
+          const withImages = dbMedia.filter(m => m && (m.backdrop || m.poster));
+          const curated = withImages.filter(m => m.tmdb_id && BANNER_TMDB_IDS.includes(Number(m.tmdb_id)));
+          curated.sort((a, b) => BANNER_TMDB_IDS.indexOf(Number(a.tmdb_id)) - BANNER_TMDB_IDS.indexOf(Number(b.tmdb_id)));
+          const rest = withImages.filter(m => !m.tmdb_id || !BANNER_TMDB_IDS.includes(Number(m.tmdb_id)));
+          items = [...curated, ...rest].slice(0, BANNER_TMDB_IDS.length);
+        }
+        if (items.length < BANNER_TMDB_IDS.length) {
+          const tmdbItems = await fetchBannerSeriesByIds(BANNER_TMDB_IDS);
+          if (tmdbItems.length > 0) {
+            items = tmdbItems;
+          }
+        }
+        if (!cancelled && items.length > 0) {
+          setBannerItems(items);
+        }
+      } catch (err) {
+        console.warn('[HeroBanner] TMDB falhou, usando dbMedia:', err);
+        if (!cancelled && dbMedia && dbMedia.length > 0) {
+          const withImages = dbMedia.filter(m => (m.backdrop || m.poster)).slice(0, BANNER_TMDB_IDS.length);
+          setBannerItems(withImages);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    load();
+    return () => { cancelled = true; };
+  }, [dbMedia?.length, mediaType]);
+
+  // Fluxo: 5s poster → trailer entra → 15s trailer → próximo slide
+  useEffect(() => {
+    if (bannerItems.length <= 0) return;
     setShowTrailer(false);
 
-    // Fase 1: Após 5s, mostrar trailer
-    const trailerTimer = setTimeout(() => {
-      setShowTrailer(true);
-    }, BACKDROP_DURATION);
-
-    // Fase 2: Após 5s + 15s = 20s total, avançar para próximo
+    const trailerTimer = setTimeout(() => setShowTrailer(true), POSTER_DURATION);
     const nextTimer = setTimeout(() => {
-      if (bannerItems.length > 1) {
-        setCurrentIndex(prev => (prev + 1) % bannerItems.length);
-      }
-    }, BACKDROP_DURATION + TRAILER_DURATION);
+      setCurrentIndex(prev => (prev + 1) % bannerItems.length);
+    }, POSTER_DURATION + TRAILER_DURATION);
 
     return () => {
       clearTimeout(trailerTimer);
@@ -142,7 +114,6 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
 
     const cacheKey = `${movie.tmdb_id}_${movie.type}`;
 
-    // Logo — cache hit ou media.logo_url
     if (movie.logo_url) {
       setLogoUrl(movie.logo_url);
     } else if (logoCache.current.has(cacheKey)) {
@@ -151,7 +122,6 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
       setLogoUrl(null);
     }
 
-    // Trailer — override > media.trailer_key > cache > TMDB
     const overrideKey = movie.tmdb_id ? TRAILER_OVERRIDES[Number(movie.tmdb_id)] : undefined;
     if (overrideKey) {
       setTrailerKey(overrideKey);
@@ -167,18 +137,25 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
     const needsTrailer = !overrideKey && !movie.trailer_key && !trailerCache.current.has(cacheKey);
 
     if ((needsLogo || needsTrailer) && movie.tmdb_id && Number(movie.tmdb_id) > 0) {
-      getMediaDetailsByID(Number(movie.tmdb_id), movie.type).then(details => {
+      const tmdbId = Number(movie.tmdb_id);
+      const mediaType = movie.type as 'movie' | 'series';
+      getMediaDetailsByID(tmdbId, mediaType).then(async details => {
         if (!details) return;
+        let logo = details.logo || null;
+        if (needsLogo && !logo) {
+          const fallback = await getLogo(tmdbId, mediaType);
+          logo = fallback || null;
+        }
         if (needsLogo) {
-          logoCache.current.set(cacheKey, details.logo || null);
-          setLogoUrl(prev => prev || details.logo || null);
-          try { localStorage.setItem('redx-logo-cache', JSON.stringify(Array.from(logoCache.current.entries()))); } catch {}
+          logoCache.current.set(cacheKey, logo);
+          setLogoUrl(prev => prev || logo);
+          try { localStorage.setItem(LOGO_CACHE_KEY, JSON.stringify(Array.from(logoCache.current.entries()))); } catch {}
         }
         if (needsTrailer) {
           const key = overrideKey || details.trailer || null;
           trailerCache.current.set(cacheKey, key);
           setTrailerKey(prev => prev || key);
-          try { localStorage.setItem('redx-trailer-cache', JSON.stringify(Array.from(trailerCache.current.entries()))); } catch {}
+          try { localStorage.setItem(TRAILER_CACHE_KEY, JSON.stringify(Array.from(trailerCache.current.entries()))); } catch {}
         }
       }).catch(() => {
         if (needsLogo) logoCache.current.set(cacheKey, null);
@@ -187,7 +164,13 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
     }
   }, [currentIndex, bannerItems]);
 
-  if (bannerItems.length === 0) {
+  useEffect(() => {
+    const movie = bannerItems[currentIndex];
+    const url = movie?.backdrop || movie?.poster || '';
+    if (url && onBackdropChange) onBackdropChange(url);
+  }, [bannerItems, currentIndex, onBackdropChange]);
+
+  if (loading || bannerItems.length === 0) {
     return (
       <div className="h-[85vh] bg-[#080808] animate-pulse flex items-center justify-center">
         <div className="w-12 h-12 border-4 border-[#c41a1a] border-t-transparent rounded-full animate-spin" />
@@ -198,15 +181,9 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
   const movie = bannerItems[currentIndex];
   const backdropUrl = movie.backdrop || movie.poster || '';
 
-  // Notificar o parent sobre o backdrop atual para uso como fundo da página
-  useEffect(() => {
-    if (backdropUrl && onBackdropChange) onBackdropChange(backdropUrl);
-  }, [backdropUrl, onBackdropChange]);
-
   const year = movie.year || (movie.release_date ? new Date(movie.release_date).getFullYear() : null) || (movie.first_air_date ? new Date(movie.first_air_date).getFullYear() : null);
   const rating = typeof movie.rating === 'number' ? movie.rating : parseFloat(String(movie.rating || '0'));
 
-  // Release curto — máx 3 linhas
   const releaseLines: string[] = [];
   const dateStr = movie.release_date || movie.first_air_date;
   if (dateStr) {
@@ -223,23 +200,19 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
   const genres = (movie.genre || []).slice(0, 2).join(' · ');
   if (genres && releaseLines.length < 3) releaseLines.push(genres);
 
-  // Converter rating TMDB (0-10) em estrelas (0-5)
-  const starCount = Math.round((rating / 10) * 5);
-  const stars = Array.from({ length: 5 }, (_, i) => i < starCount);
-
   return (
     <div className="absolute top-0 left-0 w-screen h-[85vh] overflow-hidden z-0">
       <div className="relative h-full w-full overflow-hidden bg-black group">
-        <AnimatePresence mode='wait'>
+        <AnimatePresence mode="wait">
           <motion.div
             key={`banner-${movie.id}-${currentIndex}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.8 }}
+            initial={{ opacity: 0, x: 60 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -60 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             className="absolute inset-0"
           >
-            {/* === FUNDO: BACKDROP (sempre visível como base) === */}
+            {/* Poster/Backdrop — visível 5s */}
             <div className="absolute inset-0 w-full h-full">
               <img
                 src={backdropUrl}
@@ -249,7 +222,7 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
               />
             </div>
 
-            {/* === TRAILER YOUTUBE (aparece após 5s com fade) === */}
+            {/* Trailer — aparece após 5s, dura 15s */}
             {showTrailer && trailerKey && (
               <motion.div
                 initial={{ opacity: 0 }}
@@ -264,47 +237,52 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
                   frameBorder="0"
                   allow="autoplay; encrypted-media"
                 />
-                {/* Overlay escuro sobre trailer para manter legibilidade */}
                 <div className="absolute inset-0 bg-black/30" />
               </motion.div>
             )}
 
-            {/* Cinematic gradients — solid dark, no blur (GPU safe) */}
-            <div className="absolute inset-0 bg-linear-to-r from-black/90 via-black/50 to-transparent z-20" />
-            <div className="absolute inset-0 bg-linear-to-t from-black via-black/20 to-transparent z-20" />
-            {/* Extra bottom gradient for info readability */}
-            <div className="absolute bottom-0 left-0 right-0 h-[45%] bg-linear-to-t from-[#080808] via-black/80 to-transparent z-20" />
+            {/* Gradientes — layout redvscode-clone */}
+            <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/40 to-transparent z-20" />
+            <div className="absolute inset-0 bg-linear-to-t from-black via-transparent to-transparent z-20" />
 
-            {/* ═══ BOTTOM-ALIGNED INFO AREA (no heavy glass — solid gradient) ═══ */}
+            {/* ═══ CARD GLASS VISIONOS (layout redvscode-clone) ═══ */}
             <motion.div
-              initial={{ y: 30, opacity: 0 }}
+              initial={{ y: 40, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute bottom-[12%] left-[72px] z-30 w-[420px] max-w-[85vw]"
+              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute bottom-[14%] left-12 z-30 w-[380px] max-w-[90vw]"
             >
-              <div className="flex flex-col gap-5">
-                {/* Logo + Release info */}
+              <div
+                className="rounded-3xl border border-white/[0.12] p-7 flex flex-col items-center text-center gap-4"
+                style={{
+                  background: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.03) 100%)',
+                  backdropFilter: 'blur(40px) saturate(1.6)',
+                  WebkitBackdropFilter: 'blur(40px) saturate(1.6)',
+                  boxShadow: '0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1)',
+                }}
+              >
+                {/* Logo + Release curto (máx 3 linhas) */}
                 <motion.div
-                  initial={{ scale: 0.95, opacity: 0 }}
+                  initial={{ scale: 0.9, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
-                  transition={{ delay: 0.15, duration: 0.5 }}
-                  className="w-full flex flex-col gap-2"
+                  transition={{ delay: 0.2, duration: 0.7 }}
+                  className="w-full flex flex-col items-center gap-1"
                 >
                   {logoUrl ? (
                     <img
                       src={logoUrl}
                       alt={movie.title}
-                      className="max-h-[56px] max-w-[260px] w-auto object-contain drop-shadow-[0_2px_16px_rgba(0,0,0,0.8)]"
+                      className="max-h-[44px] max-w-[200px] w-auto object-contain drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)]"
                     />
                   ) : (
-                    <h2 className="text-[28px] font-black text-[#f0f0f0] drop-shadow-2xl leading-tight tracking-wide uppercase">
+                    <h2 className="text-lg font-black text-white drop-shadow-2xl leading-tight tracking-wide uppercase">
                       {movie.title}
                     </h2>
                   )}
                   {releaseLines.length > 0 && (
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-col items-center gap-0.5 text-center w-full" style={{ maxHeight: '3.6em' }}>
                       {releaseLines.slice(0, 3).map((line, i) => (
-                        <span key={i} className="text-[13px] font-semibold text-[#8a8a90] uppercase tracking-[0.15em]">
+                        <span key={i} className="text-[11px] font-bold text-white/70 uppercase tracking-[0.2em] leading-tight truncate max-w-full">
                           {line}
                         </span>
                       ))}
@@ -312,25 +290,23 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
                   )}
                 </motion.div>
 
-                {/* Action buttons — TV-optimized sizes */}
+                {/* Botão Assistir + Ícones circulares (estilo redvscode-clone) */}
                 <motion.div
                   initial={{ y: 10, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.35, duration: 0.5 }}
-                  className="flex items-center gap-4"
+                  transition={{ delay: 0.5, duration: 0.6 }}
+                  className="flex items-center gap-3 w-full mt-1"
                   data-nav-row={1}
                 >
-                  {/* Assistir — primary red button */}
                   <button
                     tabIndex={0}
                     data-nav-item
                     data-nav-col={0}
-                    className="flex items-center justify-center gap-2.5 px-7 py-3.5 min-h-[52px] rounded-xl
-                      bg-[#c41a1a] text-[#f0f0f0] font-bold text-[16px]
-                      hover:bg-[#e02020] hover:scale-[1.02] active:scale-95
-                      transition-all duration-150 outline-none
-                      focus-visible:ring-2 focus-visible:ring-[#c41a1a] focus-visible:ring-offset-2 focus-visible:ring-offset-black
-                      shadow-[0_4px_20px_rgba(180,30,30,0.3)]"
+                    className="flex-1 flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl
+                      bg-white text-black font-bold text-sm
+                      hover:bg-white/95 hover:scale-[1.02] active:scale-95
+                      transition-all duration-200 outline-none
+                      focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
                     onClick={() => {
                       playSelectSound();
                       if (onPlayMedia) onPlayMedia(movie);
@@ -338,38 +314,50 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
                     }}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLElement).click(); } }}
                   >
-                    <Play size={18} fill="#f0f0f0" /> Assistir
+                    <Play size={16} fill="black" /> Assistir
                   </button>
 
-                  {/* + (Minha Lista) — circular dark glass */}
                   <button
                     tabIndex={0}
                     data-nav-item
                     data-nav-col={1}
-                    className="w-[52px] h-[52px] flex items-center justify-center rounded-full
-                      bg-[rgba(18,18,22,0.85)] text-[#f0f0f0] border border-[rgba(255,255,255,0.1)]
-                      hover:bg-[rgba(30,30,36,0.9)] hover:scale-105 active:scale-95
-                      transition-all duration-150 outline-none
-                      focus-visible:ring-2 focus-visible:ring-[#c41a1a] focus-visible:scale-105
-                      backdrop-blur-[10px]"
+                    className="w-11 h-11 flex items-center justify-center rounded-full
+                      bg-black/70 text-white border border-white/20
+                      hover:bg-black/90 hover:scale-110 active:scale-95
+                      transition-all duration-200 outline-none
+                      focus-visible:ring-2 focus-visible:ring-white focus-visible:scale-110"
                     title="Minha Lista"
                     onClick={() => { playSelectSound(); }}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLElement).click(); } }}
                   >
-                    <Plus size={20} strokeWidth={2.5} />
+                    <Plus size={18} strokeWidth={2.5} />
                   </button>
 
-                  {/* Info (Detalhes) — circular dark glass */}
                   <button
                     tabIndex={0}
                     data-nav-item
                     data-nav-col={2}
-                    className="w-[52px] h-[52px] flex items-center justify-center rounded-full
-                      bg-[rgba(18,18,22,0.85)] text-[#f0f0f0] border border-[rgba(255,255,255,0.1)]
-                      hover:bg-[rgba(30,30,36,0.9)] hover:scale-105 active:scale-95
-                      transition-all duration-150 outline-none
-                      focus-visible:ring-2 focus-visible:ring-[#c41a1a] focus-visible:scale-105
-                      backdrop-blur-[10px]"
+                    className="w-11 h-11 flex items-center justify-center rounded-full
+                      bg-black/70 text-white border border-white/20
+                      hover:bg-black/90 hover:scale-110 active:scale-95
+                      transition-all duration-200 outline-none
+                      focus-visible:ring-2 focus-visible:ring-white focus-visible:scale-110"
+                    title="Assistir Depois"
+                    onClick={() => { playSelectSound(); }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLElement).click(); } }}
+                  >
+                    <Clock size={18} strokeWidth={2} />
+                  </button>
+
+                  <button
+                    tabIndex={0}
+                    data-nav-item
+                    data-nav-col={3}
+                    className="w-11 h-11 flex items-center justify-center rounded-full
+                      bg-black/70 text-white border border-white/20
+                      hover:bg-black/90 hover:scale-110 active:scale-95
+                      transition-all duration-200 outline-none
+                      focus-visible:ring-2 focus-visible:ring-white focus-visible:scale-110"
                     title="Detalhes"
                     onClick={() => {
                       playSelectSound();
@@ -377,7 +365,7 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
                     }}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLElement).click(); } }}
                   >
-                    <Info size={20} strokeWidth={2} />
+                    <Info size={18} strokeWidth={2} />
                   </button>
                 </motion.div>
               </div>
@@ -385,8 +373,8 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
           </motion.div>
         </AnimatePresence>
 
-        {/* Progress indicators — TV-sized */}
-        <div className="absolute bottom-6 right-[72px] flex gap-2.5 z-30">
+        {/* Indicadores visuais (barrinhas com progresso — layout redvscode-clone) */}
+        <div className="absolute bottom-6 right-12 flex gap-2 z-30">
           {bannerItems.map((_, idx) => (
             <button
               key={idx}
@@ -395,13 +383,13 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
                 setCurrentIndex(idx);
               }}
               aria-label={`Slide ${idx + 1}`}
-              className={`h-[6px] rounded-full transition-all duration-300 cursor-pointer ${idx === currentIndex ? 'w-10 bg-[#f0f0f0]/40' : 'w-2 bg-[#f0f0f0]/15'}`}
+              className={`h-1 rounded-full transition-all duration-500 cursor-pointer ${idx === currentIndex ? 'w-8 bg-white' : 'w-1.5 bg-white/30'}`}
             >
               {idx === currentIndex && (
                 <div
-                  className="h-full rounded-full bg-[#c41a1a]"
+                  className="h-full rounded-full bg-[#E50914]"
                   style={{
-                    animation: `banner-progress ${(BACKDROP_DURATION + TRAILER_DURATION) / 1000}s linear forwards`,
+                    animation: `banner-progress ${(POSTER_DURATION + TRAILER_DURATION) / 1000}s linear forwards`,
                   }}
                 />
               )}

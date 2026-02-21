@@ -36,8 +36,68 @@ export const fetchSeries = async (type: 'popular' | 'top_rated' = 'popular'): Pr
   return Promise.all(data.results.map((item: any) => transformTMDBItem(item, 'series')));
 };
 
+let genreMovieCache: Map<number, string> = new Map();
+let genreTvCache: Map<number, string> = new Map();
+
+async function getGenreMaps(): Promise<{ movie: Map<number, string>; tv: Map<number, string> }> {
+  if (genreMovieCache.size > 0 && genreTvCache.size > 0) {
+    return { movie: genreMovieCache, tv: genreTvCache };
+  }
+  const [movieRes, tvRes] = await Promise.all([
+    fetch(`${BASE_URL}/genre/movie/list?language=pt-BR`, fetchOptions),
+    fetch(`${BASE_URL}/genre/tv/list?language=pt-BR`, fetchOptions),
+  ]);
+  const movieData = await movieRes.json();
+  const tvData = await tvRes.json();
+  genreMovieCache = new Map((movieData.genres || []).map((g: any) => [g.id, g.name]));
+  genreTvCache = new Map((tvData.genres || []).map((g: any) => [g.id, g.name]));
+  return { movie: genreMovieCache, tv: genreTvCache };
+}
+
+/** IDs das séries curadas para o banner (ordem fixa) */
+export const BANNER_TMDB_IDS = [2288, 37680, 21510, 1396, 44217, 1405, 2691, 119051];
+
+/** Busca as séries curadas do banner via TMDB (fallback quando banco não tem banner_order) */
+export const fetchBannerSeriesByIds = async (ids = BANNER_TMDB_IDS): Promise<Media[]> => {
+  const results: Media[] = [];
+  for (const id of ids) {
+    try {
+      const res = await fetch(`${BASE_URL}/tv/${id}?language=pt-BR`, fetchOptions);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const item = await transformTMDBItem(data, 'series');
+      results.push(item);
+    } catch { /* skip */ }
+  }
+  return results;
+};
+
+/** Busca 10 filmes + 10 séries populares do TMDB para o banner — poster 5s → trailer 15s → próximo */
+export const fetchPopularBanners = async (limit = 20, mediaType: 'movie' | 'tv' | 'all' = 'all'): Promise<Media[]> => {
+  let movies: Media[] = [];
+  let series: Media[] = [];
+  if (mediaType === 'all' || mediaType === 'movie') {
+    movies = await fetchMovies('popular');
+  }
+  if (mediaType === 'all' || mediaType === 'tv') {
+    series = await fetchSeries('popular');
+  }
+  const combined: Media[] = [];
+  const movieCount = mediaType === 'tv' ? 0 : Math.min(10, movies.filter(m => m.backdrop).length);
+  const seriesCount = mediaType === 'movie' ? 0 : Math.min(10, series.filter(s => s.backdrop).length);
+  for (let i = 0; i < movieCount; i++) {
+    if (movies[i]?.backdrop) combined.push(movies[i]);
+  }
+  for (let i = 0; i < seriesCount; i++) {
+    if (series[i]?.backdrop) combined.push(series[i]);
+  }
+  return combined.slice(0, limit);
+};
+
 const TRAILER_OVERRIDES: Record<number, string> = {
-  37680: 'k13aNEQKawA', // Suits (Homens de Terno)
+  2288: 'C2ssQOyVJqQ',   // Prison Break
+  37680: 'k13aNEQKawA',  // Suits (Homens de Terno)
+  119051: 'f6wgSkW7giQ', // Wandinha (Wednesday)
 };
 
 export const getTrailer = async (id: number, type: 'movie' | 'series'): Promise<string | undefined> => {
@@ -48,9 +108,16 @@ export const getTrailer = async (id: number, type: 'movie' | 'series'): Promise<
   return trailer?.key;
 };
 
+/** Prioridade logo: pt-BR > pt. Não usar logo em inglês — preferir título em pt-BR */
+function pickLogoPtBR(logos: any[]): any | undefined {
+  if (!logos?.length) return undefined;
+  return logos.find((l: any) => l.iso_639_1 === 'pt-BR') ||
+    logos.find((l: any) => l.iso_639_1 === 'pt');
+}
+
 export const getMediaDetailsByID = async (id: number, type: 'movie' | 'series') => {
   try {
-    const res = await fetch(`${BASE_URL}/${type === 'movie' ? 'movie' : 'tv'}/${id}?append_to_response=videos,images&include_image_language=pt,en,null&language=pt-BR`, fetchOptions);
+    const res = await fetch(`${BASE_URL}/${type === 'movie' ? 'movie' : 'tv'}/${id}?append_to_response=videos,images&include_image_language=pt-BR,pt,en,null&language=pt-BR`, fetchOptions);
     const data = await res.json();
 
     const trailerKey = TRAILER_OVERRIDES[id] ||
@@ -58,9 +125,7 @@ export const getMediaDetailsByID = async (id: number, type: 'movie' | 'series') 
       data.videos?.results?.find((v: any) => v.type === 'Trailer' && v.site === 'YouTube');
     const trailer = typeof trailerKey === 'string' ? { key: trailerKey } : trailerKey;
 
-    const logo = data.images?.logos?.find((l: any) => l.iso_639_1 === 'pt') ||
-      data.images?.logos?.find((l: any) => l.iso_639_1 === 'en') ||
-      data.images?.logos?.[0];
+    const logo = pickLogoPtBR(data.images?.logos || []);
 
     return {
       backdrop: data.backdrop_path ? `${IMAGE_BASE}${data.backdrop_path}` : undefined,
@@ -79,11 +144,9 @@ export const getMediaDetailsByID = async (id: number, type: 'movie' | 'series') 
 
 export const getLogo = async (id: number, type: 'movie' | 'series'): Promise<string | undefined> => {
   try {
-    const res = await fetch(`${BASE_URL}/${type === 'movie' ? 'movie' : 'tv'}/${id}/images`, fetchOptions);
+    const res = await fetch(`${BASE_URL}/${type === 'movie' ? 'movie' : 'tv'}/${id}/images?include_image_language=pt-BR,pt,en,null`, fetchOptions);
     const data = await res.json();
-    const logo = data.logos?.find((l: any) => l.iso_639_1 === 'pt') ||
-      data.logos?.find((l: any) => l.iso_639_1 === 'en') ||
-      data.logos?.[0];
+    const logo = pickLogoPtBR(data.logos || []);
     return logo ? `${IMAGE_BASE}${logo.file_path}` : undefined;
   } catch (error) {
     console.error('Error fetching logo:', error);
@@ -92,6 +155,15 @@ export const getLogo = async (id: number, type: 'movie' | 'series'): Promise<str
 };
 
 const transformTMDBItem = async (item: any, type: 'movie' | 'series'): Promise<Media> => {
+  const backdrop = item.backdrop_path ? `${IMAGE_BASE}${item.backdrop_path}` : undefined;
+  const poster = item.poster_path ? `${IMAGE_BASE_URL}/w500${item.poster_path}` : undefined;
+  const genreIds = item.genre_ids || [];
+  let genreNames: string[] = [];
+  try {
+    const { movie, tv } = await getGenreMaps();
+    const map = type === 'movie' ? movie : tv;
+    genreNames = genreIds.map((id: number) => map.get(id)).filter(Boolean) as string[];
+  } catch { /* ignore */ }
   return {
     id: `${type}-${item.id}`,
     tmdb_id: item.id,
@@ -100,9 +172,9 @@ const transformTMDBItem = async (item: any, type: 'movie' | 'series'): Promise<M
     description: item.overview,
     rating: item.adult ? '18+' : '14+',
     year: new Date(item.release_date || item.first_air_date).getFullYear(),
-    genre: [], // Simplified for this demo
-    backdrop: `${IMAGE_BASE}${item.backdrop_path}`,
-    poster: `${IMAGE_BASE_URL}/w500${item.poster_path}`,
+    genre: genreNames,
+    backdrop: backdrop || poster,
+    poster,
     stars: [],
     duration: type === 'movie' ? '2h 15m' : undefined,
     seasons: type === 'series' ? 1 : undefined
@@ -234,6 +306,6 @@ export const tmdb = {
 
 export const fetchDetails = async (id: number, mediaType: string) => {
   const endpoint = mediaType === 'tv' ? 'tv' : 'movie';
-  const res = await fetch(`${BASE_URL}/${endpoint}/${id}?append_to_response=videos,images&include_image_language=pt,en,null&language=pt-BR`, fetchOptions);
+  const res = await fetch(`${BASE_URL}/${endpoint}/${id}?append_to_response=videos,images&include_image_language=pt-BR,en,null&language=pt-BR`, fetchOptions);
   return handleResponse(res, 'Erro ao buscar detalhes');
 };
