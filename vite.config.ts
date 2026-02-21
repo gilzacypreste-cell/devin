@@ -52,8 +52,6 @@ export default defineConfig({
       rollupOptions: {
         output: {
           manualChunks: {
-            // Core — sempre carregado
-            'vendor-react': ['react', 'react-dom'],
             // Router — carregado no boot
             'vendor-router': ['react-router-dom'],
             // Supabase — dados

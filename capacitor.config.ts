@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Redflix',
   webDir: 'dist',
   server: {
-    androidScheme: 'http',
+    androidScheme: 'https',
     cleartext: true,
   },
   android: {
