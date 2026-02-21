@@ -89,6 +89,14 @@ lint/tmp/
 # Android Profiling
 *.hprof
 
+# Eclipse IDE
+.project
+.classpath
+.settings/
+app/.project
+app/.classpath
+app/.settings/
+
 # Cordova plugins for Capacitor
 capacitor-cordova-android-plugins
 
