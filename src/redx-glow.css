@@ -1,0 +1,58 @@
+/**
+ * PRD_GLOW_BACKGROUND_REDx
+ * Efeito esfumaçado degradê com paleta roxo/lilás atrás da logo e botões.
+ * TV Box safe: sem backdrop-filter, sem blur pesado, sem animação infinita.
+ *
+ * Paleta: #0B0618 #140A2E #2A1158 #4C1D95 #6D28D9
+ */
+
+/* ─── 1. Glow atrás da logo REDx (navbar) ─── */
+.redx-glow-logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.redx-glow-logo::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 120px;
+  height: 80px;
+  background: radial-gradient(
+    ellipse 100% 80% at 50% 50%,
+    rgba(109, 40, 217, 0.3) 0%,
+    rgba(77, 29, 149, 0.22) 35%,
+    rgba(42, 17, 88, 0.12) 60%,
+    transparent 85%
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ─── 2. Glow atrás do bloco de botões (Assistir / Mais Informações) ─── */
+.redx-glow-buttons {
+  position: relative;
+}
+
+.redx-glow-buttons::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -8px;
+  width: 100%;
+  min-height: 80px;
+  background: radial-gradient(
+    ellipse 120% 60% at 50% 100%,
+    rgba(77, 29, 149, 0.28) 0%,
+    rgba(109, 40, 217, 0.2) 25%,
+    rgba(42, 17, 88, 0.12) 50%,
+    rgba(20, 10, 46, 0.06) 75%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: -1;
+}

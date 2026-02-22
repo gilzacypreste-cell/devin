@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Media } from '../types';
 import { getMediaDetailsByID } from '../services/tmdb';
+import { extractYoutubeVideoId } from '../utils/youtubeUtils';
 import { Play, Info } from 'lucide-react';
 
 interface TrailerBannerProps {
@@ -34,7 +35,8 @@ const TrailerBanner: React.FC<TrailerBannerProps> = ({ media, onSelect, title })
         }
       }
 
-      setTrailerKey(newTrailer);
+      const validId = newTrailer ? extractYoutubeVideoId(newTrailer) || undefined : undefined;
+      setTrailerKey(validId);
       setLogoUrl(newLogo);
       setBackdropUrl(newBackdrop);
 
@@ -58,12 +60,12 @@ const TrailerBanner: React.FC<TrailerBannerProps> = ({ media, onSelect, title })
       </div>
 
       {/* Video Trailer */}
-      {showVideo && trailerKey && (
+      {showVideo && trailerKey && extractYoutubeVideoId(trailerKey) && (
         <div className="absolute inset-0 z-0 overflow-hidden">
           <iframe
             title={`Trailer de ${media.title}`}
             className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 min-w-full min-h-full w-auto h-auto aspect-video object-cover pointer-events-none scale-[1.3]"
-            src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&loop=1&playlist=${trailerKey}&modestbranding=1&rel=0`}
+            src={`https://www.youtube.com/embed/${extractYoutubeVideoId(trailerKey)!}?autoplay=1&mute=1&controls=0&loop=1&playlist=${extractYoutubeVideoId(trailerKey)!}&modestbranding=1&rel=0`}
             frameBorder="0"
             allow="autoplay; encrypted-media"
           />

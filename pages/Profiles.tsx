@@ -9,9 +9,10 @@ import { playSelectSound, playNavigateSound, playBackSound } from '../utils/soun
 
 interface ProfilesProps {
   onSelect: (profile: UserProfile) => void;
+  onBackToSelect?: () => void;
 }
 
-const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
+const Profiles: React.FC<ProfilesProps> = ({ onSelect, onBackToSelect }) => {
   const { user } = useAuth();
   const { setPosition } = useSpatialNav();
 
@@ -144,7 +145,13 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
     setFormData({ name: '', isKids: false, avatarColor: AVATAR_COLORS[0], parentalRating: 'L', parentalPin: '' });
   };
 
-  const toggleEditMode = () => { setIsEditMode(!isEditMode); playSelectSound(); };
+  const toggleEditMode = () => {
+    if (isEditMode && onBackToSelect) {
+      onBackToSelect();
+    }
+    setIsEditMode(!isEditMode);
+    playSelectSound();
+  };
 
   useEffect(() => {
     if (!showPinModal) return;
@@ -164,28 +171,14 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
     <div
       className="fixed inset-0 flex items-center justify-center overflow-hidden font-sans"
       data-nav-row="0"
-      style={{
-        background: 'radial-gradient(ellipse at 30% 20%, rgba(40,20,60,0.6) 0%, transparent 50%), radial-gradient(ellipse at 70% 80%, rgba(20,10,40,0.4) 0%, transparent 50%), linear-gradient(180deg, #0a0a12 0%, #0d0b18 40%, #090910 100%)',
-      }}
     >
-      {/* Ambient light orbs — igual Login */}
-      <div
-        className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] rounded-full opacity-[0.07] pointer-events-none"
-        style={{ background: 'radial-gradient(circle, #E50914 0%, transparent 70%)' }}
-      />
-      <div
-        className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full opacity-[0.04] pointer-events-none"
-        style={{ background: 'radial-gradient(circle, #6366f1 0%, transparent 70%)' }}
-      />
 
       {/* Main glass card — layout Login */}
       <div className="relative z-10 w-full max-w-[900px] px-5" style={{ transform: 'scale(0.85)' }}>
         <div
           className="rounded-[28px] p-8 flex flex-col gap-6"
           style={{
-            background: 'linear-gradient(135deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 100%)',
-            backdropFilter: 'blur(60px) saturate(1.8)',
-            WebkitBackdropFilter: 'blur(60px) saturate(1.8)',
+            background: 'linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.06) 100%)',
             border: '1px solid rgba(255,255,255,0.1)',
             boxShadow: '0 24px 80px rgba(0,0,0,0.6), 0 2px 0 rgba(255,255,255,0.06) inset, 0 -1px 0 rgba(0,0,0,0.3) inset',
           }}
@@ -224,16 +217,20 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                     data-nav-col={idx}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleProfileClick(profile); } }}
                   >
-                    <div
-                      className="w-[67px] h-[67px] rounded-xl mb-3 overflow-hidden transition-all duration-200"
-                      style={{
-                        background: 'linear-gradient(135deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 100%)',
-                        backdropFilter: 'blur(10px)',
-                        boxShadow: '0 2px 12px rgba(0,0,0,0.2)',
-                      }}
-                    >
-                      <div className="w-full h-full rounded-[10px] overflow-hidden relative group-hover:scale-105 transition-transform duration-300">
-                        {profile.avatar ? (
+                    <div className="w-[80px] h-[80px] relative border border-white/40 rounded-2xl overflow-hidden mb-3">
+                      {/* Borda gradiente roxo/laranja */}
+                      <div className="w-full h-full p-1 absolute inset-0 bg-gradient-to-tr from-purple-500 to-orange-400 rounded-2xl">
+                        <div className="w-full h-full rounded-xl rounded-tr-[24px] rounded-br-[12px] overflow-hidden bg-[#222]/95 relative">
+                          {/* Círculo gradiente girando (atrás do avatar) */}
+                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <div
+                              className="w-14 h-14 rounded-full bg-gradient-to-tr from-purple-500 to-orange-300 opacity-30 animate-spin"
+                              style={{ animationDuration: '12s' }}
+                            />
+                          </div>
+                          {/* Avatar */}
+                          <div className="absolute inset-0 group-hover:scale-105 transition-transform duration-300">
+                            {profile.avatar ? (
                           <img
                             src={profile.avatar}
                             alt={profile.name}
@@ -251,7 +248,7 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                               initial={{ opacity: 0 }}
                               animate={{ opacity: 1 }}
                               exit={{ opacity: 0 }}
-                              className="absolute inset-0 bg-black/60 flex items-center justify-center backdrop-blur-sm"
+                              className="absolute inset-0 bg-black/60 flex items-center justify-center "
                             >
                               <span className="material-symbols-outlined text-white text-2xl">edit</span>
                             </motion.div>
@@ -259,7 +256,7 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                         </AnimatePresence>
 
                         {!isEditMode && profile.parentalPin && (
-                          <div className="absolute top-1 right-1 p-1 rounded-full bg-black/50 backdrop-blur-md border border-white/10">
+                          <div className="absolute top-1 right-1 p-1 rounded-full bg-black/50  border border-white/10">
                             <Lock size={10} className="text-white/70" />
                           </div>
                         )}
@@ -269,6 +266,8 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                             KIDS
                           </div>
                         )}
+                          </div>
+                        </div>
                       </div>
                     </div>
 
@@ -301,8 +300,7 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
                     <div
                       className="w-[67px] h-[67px] rounded-xl flex items-center justify-center mb-3 transition-all duration-200"
                       style={{
-                        background: 'linear-gradient(135deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 100%)',
-                        backdropFilter: 'blur(10px)',
+                        background: 'linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.06) 100%)',
                         boxShadow: '0 2px 12px rgba(0,0,0,0.2)',
                       }}
                     >
@@ -359,7 +357,6 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/70"
-            style={{ backdropFilter: 'blur(20px)' }}
           >
             <motion.div
               initial={{ scale: 0.92, opacity: 0 }}
@@ -368,9 +365,7 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className="p-8 rounded-[28px] max-w-sm w-full mx-5 flex flex-col items-center gap-5"
               style={{
-                background: 'linear-gradient(135deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 100%)',
-                backdropFilter: 'blur(60px) saturate(1.8)',
-                WebkitBackdropFilter: 'blur(60px) saturate(1.8)',
+                background: 'linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.06) 100%)',
                 border: '1px solid rgba(255,255,255,0.1)',
                 boxShadow: '0 24px 80px rgba(0,0,0,0.6), 0 2px 0 rgba(255,255,255,0.06) inset',
               }}
@@ -436,7 +431,6 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 overflow-y-auto py-10"
-            style={{ backdropFilter: 'blur(20px)' }}
           >
             <motion.div
               initial={{ y: 30, opacity: 0 }}
@@ -445,9 +439,7 @@ const Profiles: React.FC<ProfilesProps> = ({ onSelect }) => {
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
               className="w-full max-w-4xl p-10 md:p-14 rounded-[28px] relative mx-5"
               style={{
-                background: 'linear-gradient(135deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 100%)',
-                backdropFilter: 'blur(60px) saturate(1.8)',
-                WebkitBackdropFilter: 'blur(60px) saturate(1.8)',
+                background: 'linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.06) 100%)',
                 border: '1px solid rgba(255,255,255,0.1)',
                 boxShadow: '0 24px 80px rgba(0,0,0,0.6), 0 2px 0 rgba(255,255,255,0.06) inset',
               }}

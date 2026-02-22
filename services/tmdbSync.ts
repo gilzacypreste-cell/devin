@@ -15,7 +15,14 @@ const BASE_URL = 'https://api.themoviedb.org/3';
 const IMAGE_BASE = 'https://image.tmdb.org/t/p';
 
 const TRAILER_OVERRIDES: Record<number, string> = {
-  37680: 'k13aNEQKawA', // Suits (Homens de Terno)
+  2288: 'AWMW7a_5VHM',   // Prison Break
+  37680: 'k13aNEQKawA',  // Suits
+  21510: 'c5iVTy-GuJ0',  // White Collar
+  1396: '0FfGm0Y4G8M',  // Breaking Bad
+  44217: '9GgxinPwAGc',  // Vikings
+  1405: '0g5T2zL_5rg',   // Dexter
+  2691: 'HzY9B5G4WHo',   // Two and a Half Men
+  119051: 'f6wgSkW7giQ', // Wandinha
 };
 
 /** Normaliza resposta raw do TMDB para formato esperado pelo MediaCard (logo, backdrop, trailer) */
@@ -23,6 +30,7 @@ function normalizeDetails(data: any, tmdbId?: number): any {
   if (!data || data.status_code) return null;
   const id = tmdbId ?? data.id;
   const logo = data.images?.logos?.find((l: any) => l.iso_639_1 === 'pt-BR') ||
+    data.images?.logos?.find((l: any) => l.iso_639_1 === 'pt') ||
     data.images?.logos?.find((l: any) => l.iso_639_1 === 'en');
   const trailerObj = data.videos?.results?.find((v: any) => v.type === 'Trailer' && v.site === 'YouTube');
   const trailer = (id && TRAILER_OVERRIDES[id]) || trailerObj?.key;

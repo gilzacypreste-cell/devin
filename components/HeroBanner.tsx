@@ -2,11 +2,12 @@ import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Media } from '../types';
 import { playSelectSound } from '../utils/soundEffects';
-import { getMediaDetailsByID, getLogo, getTrailer, fetchBannerSeriesByIds, fetchPopularBanners, BANNER_TMDB_IDS } from '../services/tmdb';
-import { Play, Plus, Clock, Info } from 'lucide-react';
+import { extractYoutubeVideoId } from '../utils/youtubeUtils';
+import { getMediaDetailsByID, getLogo, getTrailer, fetchBannerSeriesByIds, BANNER_TMDB_IDS, TRAILER_OVERRIDES } from '../services/tmdb';
+import { Play, Info } from 'lucide-react';
 
 interface HeroBannerProps {
-  mediaType?: 'movie' | 'tv' | 'all';
+  mediaType?: 'movie' | 'tv' | 'all' | 'kids';
   onPlayMedia?: (media: Media) => void;
   onSelectMedia?: (media: Media) => void;
   dbMedia?: Media[];
@@ -19,11 +20,11 @@ const POSTER_DURATION = 6000;   // 6s por poster — transição silenciosa (var
 const BACKDROP_DURATION = 5000;  // 5s backdrop antes do trailer (variant glass)
 const TRAILER_DURATION = 15000;  // 15s trailer (variant glass)
 const LOGO_CACHE_KEY = 'redx-logo-cache-v4';
+const TRAILER_CACHE_KEY = 'redx-trailer-cache-v2';
 
-const visionGlass = (opacity = 0.08, blur = 40) => ({
+/* TV Box safe: sem backdrop-filter (substitui visionGlass) */
+const tvSafeGlass = (opacity = 0.12) => ({
   background: `rgba(255, 255, 255, ${opacity})`,
-  backdropFilter: `blur(${blur}px)`,
-  WebkitBackdropFilter: `blur(${blur}px)`,
   border: '1px solid rgba(255, 255, 255, 0.12)',
   boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
 });
@@ -48,42 +49,68 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
       const savedLogo = localStorage.getItem(LOGO_CACHE_KEY);
       const arrLogo = savedLogo ? JSON.parse(savedLogo) as [string, string | null][] : [];
       logoCache.current = Array.isArray(arrLogo) ? new Map(arrLogo) : new Map();
+      const savedTrailers = localStorage.getItem(TRAILER_CACHE_KEY);
+      const arrTrailers = savedTrailers ? JSON.parse(savedTrailers) as [string, string | null][] : [];
+      if (Array.isArray(arrTrailers)) {
+        arrTrailers.forEach(([k, v]) => {
+          const valid = v ? (extractYoutubeVideoId(v) || v) : null;
+          if (valid && extractYoutubeVideoId(valid)) trailerCache.current.set(k, valid);
+        });
+      }
     } catch { logoCache.current = new Map(); }
   }, []);
 
-  // Buscar conteúdo do banner — TMDB ou dbMedia
+  // Buscar conteúdo do banner — APENAS séries curadas (Prison Break, Suits, White Collar, Vikings, etc.)
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
       try {
         let items: Media[] = [];
-        if (mediaType === 'movie') {
-          items = await fetchPopularBanners(12, 'movie');
-        } else if (mediaType === 'tv') {
-          items = await fetchBannerSeriesByIds(BANNER_TMDB_IDS);
+        if (mediaType === 'kids' && dbMedia && dbMedia.length > 0) {
+          items = dbMedia.filter(m => m && (m.backdrop || m.poster)).slice(0, 12);
         } else {
           items = await fetchBannerSeriesByIds(BANNER_TMDB_IDS);
         }
         if (!cancelled && items.length > 0) {
           setBannerItems(items);
-        } else if (!cancelled && dbMedia && dbMedia.length > 0) {
-          const withImages = dbMedia.filter(m => m && (m.backdrop || m.poster));
-          const byType = mediaType === 'movie' ? withImages.filter(m => m.type === 'movie') : mediaType === 'tv' ? withImages.filter(m => m.type === 'series') : withImages;
-          const curated = byType.filter(m => m.tmdb_id && BANNER_TMDB_IDS.includes(Number(m.tmdb_id)));
+          // Pré-carregar trailers para evitar race condition (trailer pronto antes de showTrailer)
+          if (variant === 'glass') {
+            items.forEach(m => {
+              if (!m.tmdb_id || Number(m.tmdb_id) <= 0) return;
+              const key = `${m.tmdb_id}_${m.type}`;
+              if (trailerCache.current.has(key)) return;
+              const override = TRAILER_OVERRIDES[Number(m.tmdb_id)];
+              if (override) {
+                trailerCache.current.set(key, override);
+                return;
+              }
+              const raw = m.trailer_key || (m as any).trailer_url;
+              const fromMedia = raw ? extractYoutubeVideoId(raw) : null;
+              if (fromMedia) trailerCache.current.set(key, fromMedia);
+              else {
+                getMediaDetailsByID(Number(m.tmdb_id), m.type as 'movie' | 'series').then(d => {
+                  const t = d?.trailer || null;
+                  const valid = t ? extractYoutubeVideoId(t) || null : null;
+                  trailerCache.current.set(key, valid);
+                  try { localStorage.setItem(TRAILER_CACHE_KEY, JSON.stringify(Array.from(trailerCache.current.entries()))); } catch {}
+                }).catch(() => trailerCache.current.set(key, null));
+              }
+            });
+          }
+        } else if (!cancelled && dbMedia && dbMedia.length > 0 && mediaType !== 'kids') {
+          const curated = dbMedia
+            .filter(m => m && (m.backdrop || m.poster) && m.tmdb_id && BANNER_TMDB_IDS.includes(Number(m.tmdb_id)));
           curated.sort((a, b) => BANNER_TMDB_IDS.indexOf(Number(a.tmdb_id)) - BANNER_TMDB_IDS.indexOf(Number(b.tmdb_id)));
-          const rest = byType.filter(m => !m.tmdb_id || !BANNER_TMDB_IDS.includes(Number(m.tmdb_id)));
-          setBannerItems([...curated, ...rest].slice(0, 12));
+          if (curated.length > 0) setBannerItems(curated);
         }
       } catch (err) {
-        console.warn('[HeroBanner] TMDB falhou, usando dbMedia:', err);
-        if (!cancelled && dbMedia && dbMedia.length > 0) {
-          const withImages = dbMedia.filter(m => (m.backdrop || m.poster));
-          const byType = mediaType === 'movie' ? withImages.filter(m => m.type === 'movie') : mediaType === 'tv' ? withImages.filter(m => m.type === 'series') : withImages;
-          const curated = byType.filter(m => m.tmdb_id && BANNER_TMDB_IDS.includes(Number(m.tmdb_id)));
+        console.warn('[HeroBanner] TMDB falhou, usando dbMedia (apenas curados):', err);
+        if (!cancelled && dbMedia && dbMedia.length > 0 && mediaType !== 'kids') {
+          const curated = dbMedia
+            .filter(m => m && (m.backdrop || m.poster) && m.tmdb_id && BANNER_TMDB_IDS.includes(Number(m.tmdb_id)));
           curated.sort((a, b) => BANNER_TMDB_IDS.indexOf(Number(a.tmdb_id)) - BANNER_TMDB_IDS.indexOf(Number(b.tmdb_id)));
-          const rest = byType.filter(m => !m.tmdb_id || !BANNER_TMDB_IDS.includes(Number(m.tmdb_id)));
-          setBannerItems([...curated, ...rest].slice(0, 12));
+          if (curated.length > 0) setBannerItems(curated);
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -91,7 +118,7 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
     };
     load();
     return () => { cancelled = true; };
-  }, [dbMedia?.length, mediaType]);
+  }, [dbMedia?.length, mediaType, variant]);
 
   // Transição: default 6s; glass 5s backdrop + 15s trailer
   useEffect(() => {
@@ -119,12 +146,19 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
     else if (logoCache.current.has(cacheKey)) setLogoUrl(logoCache.current.get(cacheKey) || null);
     else setLogoUrl(null);
 
-    if (movie.trailer_key) setTrailerKey(movie.trailer_key);
-    else if (trailerCache.current.has(cacheKey)) setTrailerKey(trailerCache.current.get(cacheKey) || null);
-    else setTrailerKey(null);
+    // Trailer: override > media > cache > TMDB (sempre ID válido via extractYoutubeVideoId)
+    const override = movie.tmdb_id ? TRAILER_OVERRIDES[Number(movie.tmdb_id)] : undefined;
+    const rawKey = override || movie.trailer_key || (movie as any).trailer_url;
+    const fromMedia = rawKey ? extractYoutubeVideoId(rawKey) : null;
+    if (fromMedia) setTrailerKey(fromMedia);
+    else if (trailerCache.current.has(cacheKey)) {
+      const cached = trailerCache.current.get(cacheKey);
+      const validCached = cached ? extractYoutubeVideoId(cached) || null : null;
+      setTrailerKey(validCached);
+    } else setTrailerKey(null);
 
     const needsLogo = !movie.logo_url && !logoCache.current.has(cacheKey);
-    const needsTrailer = variant === 'glass' && !movie.trailer_key && !trailerCache.current.has(cacheKey);
+    const needsTrailer = variant === 'glass' && !override && !fromMedia && !trailerCache.current.has(cacheKey);
 
     if ((needsLogo || needsTrailer) && movie.tmdb_id && Number(movie.tmdb_id) > 0) {
       const tmdbId = Number(movie.tmdb_id);
@@ -140,8 +174,10 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
         }
         if (needsTrailer) {
           const trailer = details.trailer || (await getTrailer(tmdbId, mType)) || null;
-          trailerCache.current.set(cacheKey, trailer);
-          setTrailerKey(prev => prev || trailer);
+          const validId = trailer ? extractYoutubeVideoId(trailer) || null : null;
+          trailerCache.current.set(cacheKey, validId);
+          setTrailerKey(prev => prev || validId);
+          try { localStorage.setItem(TRAILER_CACHE_KEY, JSON.stringify(Array.from(trailerCache.current.entries()))); } catch {}
         }
       }).catch(() => {
         if (needsLogo) logoCache.current.set(cacheKey, null);
@@ -202,8 +238,8 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
               />
             </div>
 
-            {/* Trailer overlay (variant glass) */}
-            {variant === 'glass' && showTrailer && trailerKey && (
+            {/* Trailer — preenche o banner total, responsivo (sem centralização) */}
+            {variant === 'glass' && showTrailer && trailerKey && extractYoutubeVideoId(trailerKey) && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -212,8 +248,14 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
               >
                 <iframe
                   title={`Trailer ${movie.title}`}
-                  className="absolute top-0 left-1/2 -translate-x-1/2 w-[177.78vh] h-[56.25vw] min-w-full min-h-full pointer-events-none"
-                  src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&showinfo=0&rel=0&loop=1&playlist=${trailerKey}&modestbranding=1&iv_load_policy=3&disablekb=1`}
+                  className="absolute top-0 left-0 pointer-events-none"
+                  style={{
+                    width: 'max(100%, 177.78vh)',
+                    height: 'max(100%, 56.25vw)',
+                    minWidth: '100%',
+                    minHeight: '100%',
+                  }}
+                  src={`https://www.youtube.com/embed/${extractYoutubeVideoId(trailerKey)!}?autoplay=1&mute=1&controls=0&showinfo=0&rel=0&loop=1&playlist=${extractYoutubeVideoId(trailerKey)!}&modestbranding=1&iv_load_policy=3&disablekb=1`}
                   frameBorder="0"
                   allow="autoplay; encrypted-media"
                 />
@@ -222,8 +264,15 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
             )}
 
             {/* Gradientes laterais e superiores */}
-            <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/40 to-transparent z-20" />
-            <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/20 to-transparent z-20" />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent z-20" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent z-20" />
+            {/* Efeito esfumaçado canto esquerdo — paleta REDx (#0B0618, #140A2E, #2A1158, #4C1D95, #6D28D9) por trás da logo e botões */}
+            <div
+              className="absolute inset-0 w-[55%] h-full z-20 pointer-events-none"
+              style={{
+                background: 'radial-gradient(ellipse 140% 180% at 0% 85%, rgba(109,40,217,0.55) 0%, rgba(77,29,149,0.4) 20%, rgba(42,17,88,0.28) 40%, rgba(20,10,46,0.15) 60%, rgba(11,6,24,0.08) 75%, transparent 95%)',
+              }}
+            />
             {/* Efeito esfumaçado na borda inferior — transição suave para o background (#090912) */}
             <div
               className="absolute bottom-0 left-0 right-0 z-20 pointer-events-none"
@@ -234,91 +283,78 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
             />
 
             {variant === 'glass' ? (
-              /* Card de vidro — logo 50% maior, release embaixo, alinhado esquerda inferior */
+              /* Card de vidro — alinhado ao menu Início (px-12 + logo + gap-4) */
               <motion.div
                 initial={{ y: 40, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute bottom-[calc(14%-1cm)] left-12 z-30 w-[304px] max-w-[72vw]"
+                className="absolute bottom-[calc(14%-1cm)] left-0 z-30 pl-12 md:pl-[9rem]"
               >
+                <div className="w-[281px] max-w-[66.5vw]">
                 <div
-                  className="rounded-3xl border border-white/[0.12] p-5 flex flex-col items-start gap-3"
+                  className="rounded-2xl border border-white/[0.12] p-4 flex flex-col items-start gap-2 min-h-[176px]"
                   style={{
-                    background: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.03) 100%)',
-                    backdropFilter: 'blur(40px) saturate(1.6)',
-                    WebkitBackdropFilter: 'blur(40px) saturate(1.6)',
+                    background: 'linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.06) 100%)',
                     boxShadow: '0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1)',
                   }}
                 >
-                  <motion.div
-                    initial={{ y: 10, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.3, duration: 0.6 }}
-                    className="flex items-center gap-3 w-full"
-                  >
-                    <button
-                      tabIndex={0}
-                      className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl font-bold text-xs
-                        bg-white/[0.08] border border-white/[0.15] backdrop-blur-md text-white
-                        hover:bg-white/[0.15] hover:border-white/[0.25] hover:scale-[1.02] active:scale-95
-                        transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-white/35"
-                      onClick={() => { playSelectSound(); onPlayMedia ? onPlayMedia(movie) : onSelectMedia(movie); }}
-                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); onPlayMedia ? onPlayMedia(movie) : onSelectMedia(movie); } }}
-                    >
-                      <Play size={16} fill="currentColor" /> Assistir
-                    </button>
-                    <button
-                      tabIndex={0}
-                      className="w-9 h-9 flex items-center justify-center rounded-full bg-black/70 text-white border border-white/20
-                        hover:bg-black/90 hover:scale-110 active:scale-95 transition-all duration-200
-                        focus-visible:ring-2 focus-visible:ring-white"
-                      title="Adicionar à lista"
-                      onClick={() => playSelectSound()}
-                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); } }}
-                    >
-                      <Plus size={15} strokeWidth={2.5} />
-                    </button>
-                    <button
-                      tabIndex={0}
-                      className="w-9 h-9 flex items-center justify-center rounded-full bg-black/70 text-white border border-white/20
-                        hover:bg-black/90 hover:scale-110 active:scale-95 transition-all duration-200
-                        focus-visible:ring-2 focus-visible:ring-white"
-                      title="Assistir depois"
-                      onClick={() => playSelectSound()}
-                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); } }}
-                    >
-                      <Clock size={15} strokeWidth={2} />
-                    </button>
-                    <button
-                      tabIndex={0}
-                      className="w-9 h-9 flex items-center justify-center rounded-full bg-black/70 text-white border border-white/20
-                        hover:bg-black/90 hover:scale-110 active:scale-95 transition-all duration-200
-                        focus-visible:ring-2 focus-visible:ring-white"
-                      title="Detalhes"
-                      onClick={() => { playSelectSound(); onSelectMedia(movie); }}
-                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); onSelectMedia(movie); } }}
-                    >
-                      <Info size={15} strokeWidth={2} />
-                    </button>
-                  </motion.div>
+                  {/* 1. Logo no topo */}
                   <motion.div
                     initial={{ scale: 0.9, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     transition={{ delay: 0.2, duration: 0.7 }}
-                    className="flex flex-col items-start gap-1 w-full"
+                    className="flex flex-col items-start w-full"
                   >
                     {logoUrl ? (
                       <img
                         src={logoUrl}
                         alt={movie.title}
-                        className="max-h-[52px] max-w-[240px] w-auto object-contain object-left drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)]"
+                        className="max-h-[40px] max-w-[222px] w-auto object-contain object-left drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]"
                       />
                     ) : (
-                      <h2 className="text-xl font-black text-white drop-shadow-2xl leading-tight tracking-wide uppercase text-left">
+                      <h2 className="text-sm font-black text-white drop-shadow-2xl leading-tight tracking-wide uppercase text-left">
                         {movie.title}
                       </h2>
                     )}
                   </motion.div>
+                  {/* 2. Release / sinopse embaixo da logo — metade do tamanho */}
+                  <p className="text-[8px] text-white/85 leading-snug line-clamp-3 text-left w-full">
+                    {movie.description || 'Sem descrição.'}
+                  </p>
+                  {/* 3. Botões embaixo — mesma altura e largura */}
+                  <motion.div
+                    initial={{ y: 10, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.3, duration: 0.6 }}
+                    className="grid grid-cols-2 gap-1.5 w-full"
+                  >
+                    <button
+                      tabIndex={0}
+                      className="flex items-center justify-center gap-1.5 h-8 rounded-lg font-bold text-xs text-white
+                        hover:bg-white/[0.18] hover:scale-[1.02] active:scale-95
+                        transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-white/35
+                        bg-white/[0.14] border border-white/[0.18]"
+                      style={{
+                        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.1), 0 2px 12px rgba(0,0,0,0.15)',
+                      }}
+                      onClick={() => { playSelectSound(); onPlayMedia ? onPlayMedia(movie) : onSelectMedia(movie); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); onPlayMedia ? onPlayMedia(movie) : onSelectMedia(movie); } }}
+                    >
+                      <Play size={12} fill="currentColor" /> Assistir
+                    </button>
+                    <button
+                      tabIndex={0}
+                      className="flex items-center justify-center gap-1.5 h-8 rounded-lg font-bold text-xs
+                        bg-white/[0.12] border border-white/[0.2] text-white
+                        hover:bg-white/[0.2] hover:scale-[1.02] active:scale-95
+                        transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-white/35"
+                      onClick={() => { playSelectSound(); onSelectMedia(movie); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); playSelectSound(); onSelectMedia(movie); } }}
+                    >
+                      <Info size={12} strokeWidth={2} /> Mais informações
+                    </button>
+                  </motion.div>
+                </div>
                 </div>
               </motion.div>
             ) : (

@@ -80,7 +80,7 @@ export const getTrailer = async (id: number, type: 'movie' | 'series'): Promise<
 
 export const getMediaDetailsByID = async (id: number, type: 'movie' | 'series') => {
   try {
-    const res = await fetch(`${BASE_URL}/${type === 'movie' ? 'movie' : 'tv'}/${id}?append_to_response=videos,images&include_image_language=pt-BR,pt,en,null&language=pt-BR`, fetchOptions);
+    const res = await fetch(`${BASE_URL}/${type === 'movie' ? 'movie' : 'tv'}/${id}?append_to_response=videos,images&include_image_language=pt-BR,en,null&language=pt-BR`, fetchOptions);
     const data = await res.json();
 
     const trailerKey = TRAILER_OVERRIDES[id] ||
@@ -105,18 +105,18 @@ export const getMediaDetailsByID = async (id: number, type: 'movie' | 'series') 
   }
 };
 
-/** Prioridade: pt-BR > pt. Nunca usar logo em inglês — quando só há en, mostrar título em pt-BR. */
+/** Prioridade: pt-BR > en. Nunca usar pt (Portugal) — ex: "APANHA-ME SE PUDERES". */
 function pickLogoForBrazil(logos: any[]): any | undefined {
   if (!logos?.length) return undefined;
   return logos.find((l: any) => l.iso_639_1 === 'pt-BR') ||
-    logos.find((l: any) => l.iso_639_1 === 'pt') ||
+    logos.find((l: any) => l.iso_639_1 === 'en') ||
     undefined;
 }
 
 export const getLogo = async (id: number, type: 'movie' | 'series'): Promise<string | undefined> => {
   try {
     const res = await fetch(
-      `${BASE_URL}/${type === 'movie' ? 'movie' : 'tv'}/${id}/images?language=pt-BR&include_image_language=pt-BR,pt,en,null`,
+      `${BASE_URL}/${type === 'movie' ? 'movie' : 'tv'}/${id}/images?language=pt-BR&include_image_language=pt-BR,en,null`,
       fetchOptions
     );
     const data = await res.json();
@@ -271,6 +271,6 @@ export const tmdb = {
 
 export const fetchDetails = async (id: number, mediaType: string) => {
   const endpoint = mediaType === 'tv' ? 'tv' : 'movie';
-  const res = await fetch(`${BASE_URL}/${endpoint}/${id}?append_to_response=videos,images&include_image_language=pt-BR,pt,en,null&language=pt-BR`, fetchOptions);
+  const res = await fetch(`${BASE_URL}/${endpoint}/${id}?append_to_response=videos,images&include_image_language=pt-BR,en,null&language=pt-BR`, fetchOptions);
   return handleResponse(res, 'Erro ao buscar detalhes');
 };

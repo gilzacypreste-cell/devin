@@ -83,9 +83,9 @@ const CatalogRows: React.FC<{
           return (
             <div key={row.key} className="px-6 md:px-12 pt-8">
               <div className="flex items-center gap-4 mb-2">
-                <Icon className="w-6 h-6 text-[#E50914]" />
+                <Icon className="w-6 h-6 text-white/70" />
                 <h2 className="text-2xl md:text-3xl font-black tracking-tight uppercase italic">{row.title}</h2>
-                <div className="h-0.5 flex-1 bg-gradient-to-r from-[#E50914]/30 to-transparent" />
+                <div className="h-0.5 flex-1 bg-linear-to-r from-white/20 to-transparent" />
               </div>
             </div>
           );
@@ -175,18 +175,7 @@ const Home: React.FC<HomeProps> = ({
 
   return (
     <div className="relative w-full min-h-screen overflow-hidden">
-      {/* Fundo blur — igual Kids */}
-      {!filter && backdropUrl && (
-        <div className="fixed inset-0 z-0 transition-opacity duration-700">
-          <img
-            src={backdropUrl}
-            alt=""
-            className="w-full h-full object-cover"
-            style={{ filter: 'blur(60px) brightness(0.4)', transform: 'scale(1.15)' }}
-          />
-          <div className="absolute inset-0 bg-black/50" />
-        </div>
-      )}
+      {/* Fundo: redx-background (TV Box safe — sem blur) */}
 
       <div className="relative z-10 w-full space-y-4 pb-20 animate-fade-in">
         {/* Hero Banner — card vidro igual Kids */}
@@ -205,7 +194,7 @@ const Home: React.FC<HomeProps> = ({
             <div
               className="w-full flex-shrink-0 flex items-center justify-center pt-0 pb-3 relative z-10"
               style={{
-                background: 'linear-gradient(180deg, rgba(13,11,26,0) 0%, rgba(13,11,26,0.95) 50%, #090912 100%)',
+                background: 'linear-gradient(180deg, rgba(20,10,46,0) 0%, rgba(20,10,46,0.95) 50%, #0B0618 100%)',
               }}
               data-nav-row="1"
             >

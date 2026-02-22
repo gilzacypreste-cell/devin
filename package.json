@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "apply:schema": "node scripts/apply-sql.js",
     "check:schema": "node check-schema.js",
-    "seed:banner": "node scripts/seedBannerWebp.mjs"
+    "seed:banner": "node scripts/seedBannerWebp.mjs",
+    "gen:banner-tv": "node scripts/genBannerTv.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.1.0",
@@ -36,6 +37,7 @@
     "@vitejs/plugin-react": "^5.0.0",
     "autoprefixer": "^10.4.24",
     "prettier": "3.8.1",
+    "sharp": "^0.34.5",
     "tailwindcss": "^4.1.18",
     "terser": "^5.46.0",
     "typescript": "~5.8.2",

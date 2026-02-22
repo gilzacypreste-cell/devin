@@ -71,7 +71,8 @@ const MyList: React.FC<MyListProps> = ({ onSelectMedia, onPlayMedia }) => {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-8 pb-20 animate-fade-in px-12" style={{ paddingTop: '5cm' }}>
+    <div className="relative w-full min-h-screen">
+      <div className="relative z-10 w-full max-w-7xl mx-auto space-y-8 pb-20 animate-fade-in px-12" style={{ paddingTop: '5cm' }}>
       {/* Header */}
       <div className="flex justify-between items-center">
         <h1 className="text-4xl font-black">Minha Lista</h1>
@@ -162,6 +163,7 @@ const MyList: React.FC<MyListProps> = ({ onSelectMedia, onPlayMedia }) => {
           })}
         </div>
       )}
+      </div>
     </div>
   );
 };

@@ -42,28 +42,14 @@ const Login: React.FC<{ onLogin: () => void; onAdminAccess?: () => void }> = ({ 
     <div
       className="fixed inset-0 flex items-center justify-center overflow-hidden font-sans"
       data-nav-row="0"
-      style={{
-        background: 'radial-gradient(ellipse at 30% 20%, rgba(40,20,60,0.6) 0%, transparent 50%), radial-gradient(ellipse at 70% 80%, rgba(20,10,40,0.4) 0%, transparent 50%), linear-gradient(180deg, #0a0a12 0%, #0d0b18 40%, #090910 100%)',
-      }}
     >
-      {/* Ambient light orbs */}
-      <div
-        className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] rounded-full opacity-[0.07] pointer-events-none"
-        style={{ background: 'radial-gradient(circle, #E50914 0%, transparent 70%)' }}
-      />
-      <div
-        className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full opacity-[0.04] pointer-events-none"
-        style={{ background: 'radial-gradient(circle, #6366f1 0%, transparent 70%)' }}
-      />
 
       {/* Main glass card */}
       <div className="relative z-10 w-full max-w-[420px] px-5" style={{ transform: 'scale(0.7)' }}>
         <div
           className="rounded-[28px] p-8 flex flex-col gap-6"
           style={{
-            background: 'linear-gradient(135deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 100%)',
-            backdropFilter: 'blur(60px) saturate(1.8)',
-            WebkitBackdropFilter: 'blur(60px) saturate(1.8)',
+            background: 'linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.06) 100%)',
             border: '1px solid rgba(255,255,255,0.1)',
             boxShadow: '0 24px 80px rgba(0,0,0,0.6), 0 2px 0 rgba(255,255,255,0.06) inset, 0 -1px 0 rgba(0,0,0,0.3) inset',
           }}
@@ -120,7 +106,6 @@ const Login: React.FC<{ onLogin: () => void; onAdminAccess?: () => void }> = ({ 
                   style={{
                     background: 'rgba(255,255,255,0.04)',
                     border: '1px solid rgba(255,255,255,0.06)',
-                    backdropFilter: 'blur(10px)',
                   }}
                   data-nav-item
                   data-nav-col="0"
@@ -153,7 +138,6 @@ const Login: React.FC<{ onLogin: () => void; onAdminAccess?: () => void }> = ({ 
                   style={{
                     background: 'rgba(255,255,255,0.04)',
                     border: '1px solid rgba(255,255,255,0.06)',
-                    backdropFilter: 'blur(10px)',
                   }}
                   data-nav-item
                   data-nav-col="1"

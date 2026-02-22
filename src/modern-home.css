@@ -40,7 +40,7 @@
 /* ============================================ 
    CONTENT AREA - Espaçamento entre fileiras 
    ============================================ */
-/* Área embaixo das logos — fundo texturizado */
+/* Área embaixo das logos — transparente para redx-background (REDX Premium) aparecer */
 .modern-home-content {
   padding: 48px 0 60px 0;
   margin-top: 0;
@@ -49,7 +49,7 @@
   display: flex;
   flex-direction: column;
   gap: 32px;
-  background: linear-gradient(180deg, #0a0a0c 0%, #0d0d10 30%, #0a0a0c 100%);
+  background: transparent;
 }
 
 /* ============================================ 
@@ -67,7 +67,7 @@
   color: var(--text-primary, #f0f0f0);
   margin-bottom: 20px;
   padding-left: 4px;
-  border-left: 4px solid var(--accent, #c41a1a);
+  border-left: 4px solid rgba(255, 255, 255, 0.2);
   padding-left: 12px;
 }
 
@@ -178,7 +178,7 @@
   color: var(--text-primary, #f0f0f0);
   margin-bottom: 20px;
   padding-left: 4px;
-  border-left: 4px solid var(--accent, #c41a1a);
+  border-left: 4px solid rgba(255, 255, 255, 0.2);
   padding-left: 12px;
 }
 

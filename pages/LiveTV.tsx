@@ -25,11 +25,15 @@ function findGloboVitoriaES(channels: Channel[]): Channel | null {
 
 const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const navigate = useNavigate();
-  // Disable global spatial nav to prevent conflict with our own key handler
+  // Disable global spatial nav e sinalizar para __dispatchTVKey__ enviar teclas ao window
   const { setEnabled } = useSpatialNav();
   useEffect(() => {
     setEnabled(false);
-    return () => setEnabled(true);
+    (window as any).__livetvActive = true;
+    return () => {
+      setEnabled(true);
+      (window as any).__livetvActive = false;
+    };
   }, [setEnabled]);
 
   // --- STATE ---
@@ -228,7 +232,7 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
     };
   }, [isMenuOpen, showVinheta, resetMenuAutoHide]);
 
-  // --- KEYBOARD HANDLING (REMOTE CONTROL) ---
+  // --- KEYBOARD HANDLING (REMOTE CONTROL) — capture: true para interceptar antes dos filhos ---
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Debounce: evita key repeat do controle remoto (1 ação por toque)
@@ -237,6 +241,7 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
       if (k !== 'Backspace' && k !== 'Escape') {
         if (keyDebounceRef.current.key === k && now - keyDebounceRef.current.ts < KEY_DEBOUNCE_MS) {
           e.preventDefault();
+          e.stopPropagation();
           return;
         }
         keyDebounceRef.current = { key: k, ts: now };
@@ -244,7 +249,9 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
 
       // 1. Back/Escape
       if (e.key === 'Backspace' || e.key === 'Escape') {
+        (window as any).__canExitApp = false; // TV Box: nunca fechar ao voltar
         e.preventDefault();
+        e.stopPropagation();
         if (showChannelGuide) {
           setShowChannelGuide(false);
           playBackSound();
@@ -300,21 +307,29 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
 
       // 2. Menu Closed (Fullscreen Zapping)
       if (!isMenuOpen) {
-        if (e.key === 'ArrowUp') { // Next Channel
+        if (e.key === 'ArrowUp' && filteredChannels.length > 0) { // Next Channel
+          e.preventDefault();
+          e.stopPropagation();
           playNavigateSound();
           const currentIdx = filteredChannels.findIndex(c => c.name === selectedChannel?.name);
           const nextIdx = (currentIdx + 1) % filteredChannels.length;
           handleChannelSelect(filteredChannels[nextIdx]);
-        } else if (e.key === 'ArrowDown') { // Prev Channel
+        } else if (e.key === 'ArrowDown' && filteredChannels.length > 0) { // Prev Channel
+          e.preventDefault();
+          e.stopPropagation();
           playNavigateSound();
           const currentIdx = filteredChannels.findIndex(c => c.name === selectedChannel?.name);
           const prevIdx = (currentIdx - 1 + filteredChannels.length) % filteredChannels.length;
           handleChannelSelect(filteredChannels[prevIdx]);
         } else if (e.key === 'ArrowLeft' || e.key === 'Enter' || e.key === ' ') { // Open Menu (Space = OK em alguns controles)
+          e.preventDefault();
+          e.stopPropagation();
           playSelectSound();
           setIsMenuOpen(true);
           setFocusArea('channels');
         } else if (e.key === 'ArrowRight') { // Info / EPG
+          e.preventDefault();
+          e.stopPropagation();
           setShowChannelGuide(true);
           setFocusedEpgButtonIndex(0);
         }
@@ -328,9 +343,22 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
         if (isSearchFocused) {
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault();
+            e.stopPropagation();
             playNavigateSound();
             setFocusArea('channels');
             setFocusedChannelIndex(e.key === 'ArrowDown' ? 0 : Math.max(0, filteredChannels.length - 1));
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            e.stopPropagation();
+            playNavigateSound();
+            setFocusArea('header');
+            setFocusedHeaderIndex(0);
+          } else if (e.key === 'ArrowRight' && filteredChannels.length > 0) {
+            e.preventDefault();
+            e.stopPropagation();
+            playNavigateSound();
+            setFocusArea('channels');
+            setFocusedChannelIndex(0);
           }
           return;
         }
@@ -338,6 +366,8 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
         // Área header: Guia (0) e Busca (1)
         if (focusArea === 'header') {
           if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            e.stopPropagation();
             playNavigateSound();
             if (focusedHeaderIndex === 0) {
               setFocusArea('sidebar');
@@ -347,29 +377,37 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
               setFocusedHeaderIndex(0);
             }
           } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            e.stopPropagation();
             playNavigateSound();
             setFocusedHeaderIndex(prev => (prev >= 1 ? 1 : prev + 1));
           } else if (e.key === 'ArrowDown') {
-            // ArrowDown: header → sidebar (Voltar + gêneros) — não pular o menu lateral
+            e.preventDefault();
+            e.stopPropagation();
             playNavigateSound();
             setFocusArea('sidebar');
             setIsSidebarExpanded(true);
-            setFocusedCategoryIndex(-1); // Começar no botão Voltar
+            setFocusedCategoryIndex(-1);
           } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            e.stopPropagation();
             playNavigateSound();
             setFocusArea('sidebar');
-            setFocusedCategoryIndex(-1); // Botão Voltar
+            setFocusedCategoryIndex(-1);
           } else if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
             playSelectSound();
             if (focusedHeaderIndex === 0) {
               setShowChannelGuide(true);
             }
-            // focusedHeaderIndex === 1: busca já recebe foco, teclas vão para input
           }
           return;
         }
 
         if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          e.stopPropagation();
           playNavigateSound();
           if (focusArea === 'sidebar') {
             if (focusedCategoryIndex === -1) {
@@ -392,6 +430,8 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
             }
           }
         } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          e.stopPropagation();
           playNavigateSound();
           if (focusArea === 'sidebar') {
             if (focusedCategoryIndex >= CATEGORIES.length - 1) {
@@ -405,26 +445,33 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
             setFocusedChannelIndex(prev => Math.min(filteredChannels.length - 1, prev + 1));
           }
         } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          e.stopPropagation();
+          playNavigateSound();
           if (focusArea === 'channels') {
-            playNavigateSound();
             setFocusArea('sidebar');
             setIsSidebarExpanded(true);
+          } else if (focusArea === 'sidebar') {
+            setFocusArea('channels');
+            setFocusedChannelIndex(0);
           }
         } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          e.stopPropagation();
+          playNavigateSound();
           if (focusArea === 'sidebar') {
-            playNavigateSound();
             setFocusArea('header');
             setFocusedHeaderIndex(0);
             setIsSidebarExpanded(false);
           } else if (focusArea === 'header') {
-            playNavigateSound();
-            setFocusedHeaderIndex(1);
-          } else {
-            // Fechar menu e ir para tela cheia (zapping)
-            playNavigateSound();
-            setIsMenuOpen(false);
+            setFocusedHeaderIndex(prev => (prev >= 1 ? 1 : prev + 1));
+          } else if (focusArea === 'channels') {
+            setFocusArea('header');
+            setFocusedHeaderIndex(0);
           }
         } else if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
           playSelectSound();
           if (focusArea === 'sidebar') {
             if (focusedCategoryIndex === -1) {
@@ -445,8 +492,8 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', handleKeyDown, { capture: true });
   }, [
     isMenuOpen,
     showChannelGuide,

@@ -27,19 +27,16 @@ const StreamingPlatforms: React.FC<StreamingPlatformsProps> = ({ onSelectPlatfor
 
     return (
         <div className="relative z-20 pt-0 pb-3 overflow-hidden flex items-center justify-center w-full">
-            {/* Faixa visionOS glass centralizada */}
+            {/* Faixa plataformas — TV Box safe (sem backdrop-filter) */}
             <div className="relative w-full max-w-[90%] mx-auto flex items-center justify-center">
-                {/* Container glass visionOS */}
                 <div className="relative w-full rounded-2xl overflow-hidden"
                      style={{
-                       background: 'linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 50%, rgba(255,255,255,0.04) 100%)',
-                       backdropFilter: 'blur(40px) saturate(180%)',
-                       WebkitBackdropFilter: 'blur(40px) saturate(180%)',
+                       background: 'linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 50%, rgba(255,255,255,0.08) 100%)',
                        border: '1px solid rgba(255,255,255,0.08)',
                        boxShadow: '0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06)',
                      }}
                 >
-                    {/* Brilho sutil no topo (efeito visionOS) */}
+                    {/* Brilho sutil no topo */}
                     <div className="absolute top-0 left-0 right-0 h-px bg-linear-to-r from-transparent via-white/15 to-transparent" />
 
                     {/* Gradientes de fade nas bordas */}

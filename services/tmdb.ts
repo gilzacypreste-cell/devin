@@ -1,18 +1,20 @@
 import { Media, SeriesDetail, CastMember, CrewMember, Episode, SimilarSeries, Video, WatchProvider, PersonDetail } from '../types';
+import { getFetchOptions, nextToken } from './tmdbKeys';
 
 const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
-const READ_TOKEN = import.meta.env.VITE_TMDB_READ_TOKEN;
 const BASE_URL = 'https://api.themoviedb.org/3';
 const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p';
 const IMAGE_BASE = 'https://image.tmdb.org/t/p/original';
 
-const fetchOptions = {
-  method: 'GET',
-  headers: {
-    accept: 'application/json',
-    Authorization: `Bearer ${READ_TOKEN}`
+/** Fetch TMDB com retry em 429 (rotação de tokens) */
+async function fetchTmdb(url: string): Promise<Response> {
+  let res = await fetch(url, getFetchOptions());
+  if (res.status === 429 && (await import('./tmdbKeys')).getTokenCount() > 1) {
+    nextToken();
+    res = await fetch(url, getFetchOptions());
   }
-};
+  return res;
+}
 
 const handleResponse = async (response: Response, errorMessage: string) => {
   if (!response.ok) throw new Error(`${errorMessage} (${response.status})`);
@@ -25,13 +27,13 @@ export const getImageUrl = (path: string | null, size: 'original' | 'w500' | 'w2
 };
 
 export const fetchMovies = async (type: 'popular' | 'top_rated' = 'popular'): Promise<Media[]> => {
-  const res = await fetch(`${BASE_URL}/movie/${type}?language=pt-BR`, fetchOptions);
+  const res = await fetchTmdb(`${BASE_URL}/movie/${type}?language=pt-BR`);
   const data = await res.json();
   return Promise.all(data.results.map((item: any) => transformTMDBItem(item, 'movie')));
 };
 
 export const fetchSeries = async (type: 'popular' | 'top_rated' = 'popular'): Promise<Media[]> => {
-  const res = await fetch(`${BASE_URL}/tv/${type}?language=pt-BR`, fetchOptions);
+  const res = await fetchTmdb(`${BASE_URL}/tv/${type}?language=pt-BR`);
   const data = await res.json();
   return Promise.all(data.results.map((item: any) => transformTMDBItem(item, 'series')));
 };
@@ -44,8 +46,8 @@ async function getGenreMaps(): Promise<{ movie: Map<number, string>; tv: Map<num
     return { movie: genreMovieCache, tv: genreTvCache };
   }
   const [movieRes, tvRes] = await Promise.all([
-    fetch(`${BASE_URL}/genre/movie/list?language=pt-BR`, fetchOptions),
-    fetch(`${BASE_URL}/genre/tv/list?language=pt-BR`, fetchOptions),
+    fetchTmdb(`${BASE_URL}/genre/movie/list?language=pt-BR`),
+    fetchTmdb(`${BASE_URL}/genre/tv/list?language=pt-BR`),
   ]);
   const movieData = await movieRes.json();
   const tvData = await tvRes.json();
@@ -54,15 +56,24 @@ async function getGenreMaps(): Promise<{ movie: Map<number, string>; tv: Map<num
   return { movie: genreMovieCache, tv: genreTvCache };
 }
 
-/** IDs das séries curadas para o banner (ordem fixa) */
-export const BANNER_TMDB_IDS = [2288, 37680, 21510, 1396, 44217, 1405, 2691, 119051];
+/** IDs das séries curadas para o banner — APENAS este conteúdo (Prison Break, Suits, White Collar, Vikings, etc.) */
+export const BANNER_TMDB_IDS = [
+  2288,   // Prison Break
+  37680,  // Suits (Homens de Terno)
+  21510,  // Crimes do Colarinho Branco (White Collar)
+  1396,   // Breaking Bad
+  44217,  // Vikings
+  1405,   // Dexter
+  2691,   // Two and a Half Men
+  119051, // Wandinha (Wednesday)
+];
 
 /** Busca as séries curadas do banner via TMDB (fallback quando banco não tem banner_order) */
 export const fetchBannerSeriesByIds = async (ids = BANNER_TMDB_IDS): Promise<Media[]> => {
   const results: Media[] = [];
   for (const id of ids) {
     try {
-      const res = await fetch(`${BASE_URL}/tv/${id}?language=pt-BR`, fetchOptions);
+      const res = await fetchTmdb(`${BASE_URL}/tv/${id}?language=pt-BR`);
       if (!res.ok) continue;
       const data = await res.json();
       const item = await transformTMDBItem(data, 'series');
@@ -94,32 +105,37 @@ export const fetchPopularBanners = async (limit = 20, mediaType: 'movie' | 'tv' 
   return combined.slice(0, limit);
 };
 
-const TRAILER_OVERRIDES: Record<number, string> = {
-  2288: 'C2ssQOyVJqQ',   // Prison Break
+export const TRAILER_OVERRIDES: Record<number, string> = {
+  2288: 'AWMW7a_5VHM',   // Prison Break (trailer oficial)
   37680: 'k13aNEQKawA',  // Suits (Homens de Terno)
+  21510: 'c5iVTy-GuJ0',  // White Collar (Crimes do Colarinho Branco)
+  1396: '0FfGm0Y4G8M',   // Breaking Bad
+  44217: '9GgxinPwAGc',  // Vikings
+  1405: '0g5T2zL_5rg',   // Dexter
+  2691: 'HzY9B5G4WHo',   // Two and a Half Men
   119051: 'f6wgSkW7giQ', // Wandinha (Wednesday)
 };
 
 export const getTrailer = async (id: number, type: 'movie' | 'series'): Promise<string | undefined> => {
   if (TRAILER_OVERRIDES[id]) return TRAILER_OVERRIDES[id];
-  const res = await fetch(`${BASE_URL}/${type === 'movie' ? 'movie' : 'tv'}/${id}/videos?language=pt-BR`, fetchOptions);
+  const res = await fetchTmdb(`${BASE_URL}/${type === 'movie' ? 'movie' : 'tv'}/${id}/videos?language=pt-BR`);
   const data = await res.json();
   const trailer = data.results?.find((v: any) => v.type === 'Trailer' && v.site === 'YouTube');
   return trailer?.key;
 };
 
-/** Prioridade logo: pt-BR > pt > en (inglês como fallback quando não há pt) */
+/** Prioridade logo: pt-BR > pt (português) > en. Garante logos em português BR. */
 function pickLogoPtBROrEn(logos: any[]): any | undefined {
   if (!logos?.length) return undefined;
   return logos.find((l: any) => l.iso_639_1 === 'pt-BR') ||
     logos.find((l: any) => l.iso_639_1 === 'pt') ||
     logos.find((l: any) => l.iso_639_1 === 'en') ||
-    logos[0];
+    undefined;
 }
 
 export const getMediaDetailsByID = async (id: number, type: 'movie' | 'series') => {
   try {
-    const res = await fetch(`${BASE_URL}/${type === 'movie' ? 'movie' : 'tv'}/${id}?append_to_response=videos,images&include_image_language=pt-BR,pt,en,null&language=pt-BR`, fetchOptions);
+    const res = await fetchTmdb(`${BASE_URL}/${type === 'movie' ? 'movie' : 'tv'}/${id}?append_to_response=videos,images&language=pt-BR&include_image_language=pt-BR,pt,en,null`);
     const data = await res.json();
 
     const trailerKey = TRAILER_OVERRIDES[id] ||
@@ -146,7 +162,7 @@ export const getMediaDetailsByID = async (id: number, type: 'movie' | 'series') 
 
 export const getLogo = async (id: number, type: 'movie' | 'series'): Promise<string | undefined> => {
   try {
-    const res = await fetch(`${BASE_URL}/${type === 'movie' ? 'movie' : 'tv'}/${id}/images?include_image_language=pt-BR,pt,en,null`, fetchOptions);
+    const res = await fetchTmdb(`${BASE_URL}/${type === 'movie' ? 'movie' : 'tv'}/${id}/images?language=pt-BR&include_image_language=pt-BR,pt,en,null`);
     const data = await res.json();
     const logo = pickLogoPtBROrEn(data.logos || []);
     return logo ? `${IMAGE_BASE}${logo.file_path}` : undefined;
@@ -186,13 +202,13 @@ const transformTMDBItem = async (item: any, type: 'movie' | 'series'): Promise<M
 // --- FUNÇÕES VISION STREAM ---
 
 export const fetchSeriesDetail = async (id: number): Promise<SeriesDetail> => {
-  const response = await fetch(`${BASE_URL}/tv/${id}?language=pt-BR`, fetchOptions);
+  const response = await fetch(`${BASE_URL}/tv/${id}?language=pt-BR`, getFetchOptions());
   return handleResponse(response, 'Falha ao carregar detalhes');
 };
 
 export const fetchMovieDetail = async (id: number): Promise<SeriesDetail> => {
     // Adaptado para retornar SeriesDetail mesmo sendo filme, para compatibilidade com a UI
-    const response = await fetch(`${BASE_URL}/movie/${id}?language=pt-BR`, fetchOptions);
+    const response = await fetch(`${BASE_URL}/movie/${id}?language=pt-BR`, getFetchOptions());
     const data = await handleResponse(response, 'Falha ao carregar detalhes');
     // Adiciona campos faltantes para fingir que é SeriesDetail
     return {
@@ -210,38 +226,38 @@ export const fetchMovieDetail = async (id: number): Promise<SeriesDetail> => {
 
 export const fetchSeriesCredits = async (id: number, type: 'movie' | 'series' = 'series'): Promise<{ cast: CastMember[], crew: CrewMember[] }> => {
   const endpoint = type === 'movie' ? 'movie' : 'tv';
-  const response = await fetch(`${BASE_URL}/${endpoint}/${id}/credits?language=pt-BR`, fetchOptions);
+  const response = await fetch(`${BASE_URL}/${endpoint}/${id}/credits?language=pt-BR`, getFetchOptions());
   return handleResponse(response, 'Falha ao carregar créditos');
 };
 
 export const fetchPersonDetail = async (id: number): Promise<PersonDetail> => {
-  const response = await fetch(`${BASE_URL}/person/${id}?language=pt-BR`, fetchOptions);
+  const response = await fetch(`${BASE_URL}/person/${id}?language=pt-BR`, getFetchOptions());
   return handleResponse(response, 'Falha ao carregar detalhes do ator');
 };
 
 export const fetchSeriesVideos = async (id: number, type: 'movie' | 'series' = 'series'): Promise<Video[]> => {
   const endpoint = type === 'movie' ? 'movie' : 'tv';
-  const response = await fetch(`${BASE_URL}/${endpoint}/${id}/videos?language=pt-BR`, fetchOptions);
+  const response = await fetch(`${BASE_URL}/${endpoint}/${id}/videos?language=pt-BR`, getFetchOptions());
   const data = await handleResponse(response, 'Falha ao carregar vídeos');
   return data.results || [];
 };
 
 export const fetchSeasonEpisodes = async (seriesId: number, seasonNumber: number): Promise<Episode[]> => {
-  const response = await fetch(`${BASE_URL}/tv/${seriesId}/season/${seasonNumber}?language=pt-BR`, fetchOptions);
+  const response = await fetch(`${BASE_URL}/tv/${seriesId}/season/${seasonNumber}?language=pt-BR`, getFetchOptions());
   const data = await handleResponse(response, 'Falha ao carregar episódios');
   return data.episodes || [];
 };
 
 export const fetchSimilarSeries = async (id: number, type: 'movie' | 'series' = 'series'): Promise<SimilarSeries[]> => {
   const endpoint = type === 'movie' ? 'movie' : 'tv';
-  const response = await fetch(`${BASE_URL}/${endpoint}/${id}/similar?language=pt-BR`, fetchOptions);
+  const response = await fetch(`${BASE_URL}/${endpoint}/${id}/similar?language=pt-BR`, getFetchOptions());
   const data = await handleResponse(response, 'Falha ao carregar similares');
   return data.results || [];
 };
 
 export const fetchSeriesProviders = async (id: number, type: 'movie' | 'series' = 'series'): Promise<WatchProvider[]> => {
   const endpoint = type === 'movie' ? 'movie' : 'tv';
-  const response = await fetch(`${BASE_URL}/${endpoint}/${id}/watch/providers`, fetchOptions);
+  const response = await fetch(`${BASE_URL}/${endpoint}/${id}/watch/providers`, getFetchOptions());
   const data = await handleResponse(response, 'Falha ao carregar provedores');
   return data.results?.BR?.flatrate || [];
 };
@@ -254,7 +270,7 @@ export const fetchSeriesProviders = async (id: number, type: 'movie' | 'series' 
 export const getWatchProviderName = async (tmdbId: number, type: 'movie' | 'series'): Promise<string | null> => {
   try {
     const endpoint = type === 'movie' ? 'movie' : 'tv';
-    const response = await fetch(`${BASE_URL}/${endpoint}/${tmdbId}/watch/providers`, fetchOptions);
+    const response = await fetch(`${BASE_URL}/${endpoint}/${tmdbId}/watch/providers`, getFetchOptions());
     if (!response.ok) return null;
     const data = await response.json();
     const br = data.results?.BR;
@@ -269,13 +285,13 @@ export const getWatchProviderName = async (tmdbId: number, type: 'movie' | 'seri
 
 export const fetchSeriesImages = async (id: number, type: 'movie' | 'series' = 'series'): Promise<any> => {
   const endpoint = type === 'movie' ? 'movie' : 'tv';
-  const response = await fetch(`${BASE_URL}/${endpoint}/${id}/images`, fetchOptions);
+  const response = await fetch(`${BASE_URL}/${endpoint}/${id}/images`, getFetchOptions());
   return handleResponse(response, 'Falha ao carregar imagens');
 };
 
 export const searchMulti = async (query: string): Promise<any[]> => {
   if (!query) return [];
-  const response = await fetch(`${BASE_URL}/search/multi?query=${encodeURIComponent(query)}&language=pt-BR&include_adult=false`, fetchOptions);
+  const response = await fetch(`${BASE_URL}/search/multi?query=${encodeURIComponent(query)}&language=pt-BR&include_adult=false`, getFetchOptions());
   const data = await handleResponse(response, 'Erro na busca');
   return data.results || [];
 };
@@ -283,8 +299,8 @@ export const searchMulti = async (query: string): Promise<any[]> => {
 export const searchAnyLang = async (query: string): Promise<any[]> => {
   if (!query) return [];
   const [ptRes, enRes] = await Promise.all([
-    fetch(`${BASE_URL}/search/multi?query=${encodeURIComponent(query)}&language=pt-BR&include_adult=false`, fetchOptions),
-    fetch(`${BASE_URL}/search/multi?query=${encodeURIComponent(query)}&language=en-US&include_adult=false`, fetchOptions)
+    fetch(`${BASE_URL}/search/multi?query=${encodeURIComponent(query)}&language=pt-BR&include_adult=false`, getFetchOptions()),
+    fetch(`${BASE_URL}/search/multi?query=${encodeURIComponent(query)}&language=en-US&include_adult=false`, getFetchOptions())
   ]);
   const ptData = await handleResponse(ptRes, 'Erro na busca (pt-BR)');
   const enData = await handleResponse(enRes, 'Erro na busca (en-US)');
@@ -301,13 +317,13 @@ export const searchAnyLang = async (query: string): Promise<any[]> => {
 // --- TMDB Namespace para HeroBanner ---
 export const tmdb = {
   getTrending: async () => {
-    const res = await fetch(`${BASE_URL}/trending/all/week?language=pt-BR`, fetchOptions);
+    const res = await fetch(`${BASE_URL}/trending/all/week?language=pt-BR`, getFetchOptions());
     return handleResponse(res, 'Erro ao buscar trending');
   },
 };
 
 export const fetchDetails = async (id: number, mediaType: string) => {
   const endpoint = mediaType === 'tv' ? 'tv' : 'movie';
-  const res = await fetch(`${BASE_URL}/${endpoint}/${id}?append_to_response=videos,images&include_image_language=pt-BR,en,null&language=pt-BR`, fetchOptions);
+  const res = await fetch(`${BASE_URL}/${endpoint}/${id}?append_to_response=videos,images&language=pt-BR&include_image_language=pt-BR,pt,en,null`, getFetchOptions());
   return handleResponse(res, 'Erro ao buscar detalhes');
 };

@@ -1,0 +1,78 @@
+/**
+ * REDX Premium Background — PRD_BACKGROUND_ROXO_REDx
+ * Paleta: #0B0618, #140A2E, #2A1158, #4C1D95, #6D28D9
+ *
+ * REGRAS CRÍTICAS (TV Box safe):
+ * - Apenas linear-gradient + radial-gradient (máx 2 radiais + 1 linear)
+ * - Sem backdrop-filter, blur, animação infinita, imagens grandes ou vídeo
+ */
+
+:root {
+  --redx-bg-darkest: #0B0618;
+  --redx-bg-dark: #140A2E;
+  --redx-bg-mid: #2A1158;
+  --redx-bg-accent: #4C1D95;
+  --redx-bg-glow: #6D28D9;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   .redx-background — PRD-compliant, TV Box safe
+   Centro escuro | Laterais com glow roxo | Cantos inferiores levemente iluminados
+   ═══════════════════════════════════════════════════════════════════════════ */
+.redx-background {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  background:
+    /* Radial 1/2: glow roxo nas laterais (anel suave) */
+    radial-gradient(
+      ellipse 200% 100% at 50% 50%,
+      transparent 32%,
+      rgba(109, 40, 217, 0.2) 48%,
+      rgba(77, 29, 149, 0.12) 65%,
+      transparent 78%
+    ),
+    /* Radial 2/2: centro escuro (quase preto/azul profundo) */
+    radial-gradient(
+      ellipse 75% 50% at 50% 48%,
+      var(--redx-bg-darkest) 0%,
+      var(--redx-bg-dark) 40%,
+      transparent 72%
+    ),
+    /* Linear principal: base vertical com cantos inferiores levemente iluminados */
+    linear-gradient(
+      180deg,
+      var(--redx-bg-darkest) 0%,
+      var(--redx-bg-dark) 18%,
+      var(--redx-bg-mid) 48%,
+      var(--redx-bg-dark) 78%,
+      rgba(77, 29, 149, 0.25) 92%,
+      var(--redx-bg-darkest) 100%
+    );
+  pointer-events: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   .redx-bg — legado (mantido para compatibilidade)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.redx-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 50%, var(--redx-bg-darkest) 0%, transparent 70%),
+    radial-gradient(ellipse 100% 80% at 20% 20%, rgba(42, 17, 88, 0.5) 0%, transparent 50%),
+    radial-gradient(ellipse 100% 80% at 80% 80%, rgba(77, 29, 149, 0.35) 0%, transparent 50%),
+    radial-gradient(ellipse 120% 100% at 0% 50%, rgba(109, 40, 217, 0.2) 0%, transparent 45%),
+    radial-gradient(ellipse 120% 100% at 100% 50%, rgba(109, 40, 217, 0.2) 0%, transparent 45%),
+    linear-gradient(180deg, var(--redx-bg-darkest) 0%, var(--redx-bg-dark) 25%, var(--redx-bg-mid) 55%, var(--redx-bg-dark) 85%, var(--redx-bg-darkest) 100%);
+  pointer-events: none;
+}
+
+.redx-bg.redx-bg--glow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 50% 40% at 50% 40%, rgba(109, 40, 217, 0.12) 0%, transparent 60%);
+  pointer-events: none;
+}

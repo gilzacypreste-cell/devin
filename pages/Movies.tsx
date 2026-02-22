@@ -96,19 +96,7 @@ const Movies: React.FC<MoviesProps> = ({ movies, moviesByGenre, trendingMovies, 
 
     return (
         <div className="relative w-full min-h-screen overflow-hidden">
-            {/* Fundo blur — igual Kids */}
-            {!filter && backdropUrl && (
-                <div className="fixed inset-0 z-0 transition-opacity duration-700">
-                    <img
-                        src={backdropUrl}
-                        alt=""
-                        className="w-full h-full object-cover"
-                        style={{ filter: 'blur(60px) brightness(0.4)', transform: 'scale(1.15)' }}
-                    />
-                    <div className="absolute inset-0 bg-black/50" />
-                </div>
-            )}
-
+            {/* Fundo: redx-background (TV Box safe — sem blur) */}
             <div className="relative z-10 w-full space-y-4 pb-20 animate-fade-in">
             {/* Banner Filmes — card vidro igual Kids */}
             {!filter && (
@@ -126,7 +114,7 @@ const Movies: React.FC<MoviesProps> = ({ movies, moviesByGenre, trendingMovies, 
                     <div
                         className="w-full flex-shrink-0 flex items-center justify-center py-3"
                         style={{
-                            background: 'linear-gradient(180deg, #1a1528 0%, #16122e 50%, #15102a 100%)',
+                            background: 'linear-gradient(180deg, #140A2E 0%, #2A1158 50%, #140A2E 100%)',
                         }}
                     >
                         <StreamingPlatforms onSelectPlatform={(name) => setFilter(name)} />

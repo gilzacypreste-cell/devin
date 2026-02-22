@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Page, UserProfile, Media } from './types';
 
 // ═══ LAZY LOADING — Todas as páginas carregam sob demanda ═══
@@ -7,8 +7,9 @@ import { Page, UserProfile, Media } from './types';
 import Login from './pages/Login';
 import Navigation from './components/Navigation';
 
-// Profiles carrega imediato (tela após login — evita tela preta)
+// Profiles e WhoIsWatching carregam imediato (tela após login)
 import Profiles from './pages/Profiles';
+import WhoIsWatching from './pages/WhoIsWatching';
 // Páginas do app — lazy loaded
 const Home = React.lazy(() => import('./pages/Home'));
 const Movies = React.lazy(() => import('./pages/Movies'));
@@ -103,6 +104,7 @@ const LegacyAppInner: React.FC = () => {
   } | null>(null);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [settingsTarget, setSettingsTarget] = useState<{ tab?: string; subView?: string } | null>(null);
+  const [profileView, setProfileView] = useState<'select' | 'manage'>('select');
   const navigateRouter = useNavigate();
   const { savePosition, restorePosition, focusToFirstRow, setPosition, pushFocusTrap, popFocusTrap } = useSpatialNav();
   const { user, loading: authLoading } = useAuth();
@@ -114,6 +116,15 @@ const LegacyAppInner: React.FC = () => {
     }
   }, [authLoading, user, currentPage]);
 
+  // Resetar profileView ao entrar na página de perfis (sempre começar em WhoIsWatching)
+  const prevPageRef = React.useRef<Page>(currentPage);
+  useEffect(() => {
+    if (prevPageRef.current !== Page.PROFILES && currentPage === Page.PROFILES) {
+      setProfileView('select');
+    }
+    prevPageRef.current = currentPage;
+  }, [currentPage]);
+
   // TV Box: ao trocar de página, focar o primeiro item navegável
   // Páginas com Navigation (showNav) começam na row 1 (conteúdo), não row 0 (menu)
   const pagesWithRows = [Page.LOGIN, Page.PLANS, Page.PROFILES, Page.HOME, Page.MOVIES, Page.SERIES, Page.KIDS, Page.MY_LIST, Page.LIVE, Page.SEARCH, Page.DETAILS];
@@ -122,8 +133,8 @@ const LegacyAppInner: React.FC = () => {
     if (!pagesWithRows.includes(currentPage)) return;
     const t = setTimeout(() => {
       if (currentPage === Page.DETAILS) {
-        // Details: focar no botão Assistir (row 1, col 0) — ação principal ao abrir
-        setPosition(1, 0);
+        // Details: deixar o próprio componente gerenciar foco (back button em row 0)
+        return;
       } else if (pagesWithNav.includes(currentPage)) {
         // Focar no conteúdo (row 1 = HeroBanner/primeiro conteúdo), não no menu (row 0)
         setPosition(1, 0);
@@ -417,7 +428,8 @@ const LegacyAppInner: React.FC = () => {
   };
 
   /** Volta para a página anterior (controle remoto) — fallback para Home se inválido */
-  const handleBackToPrevious = () => {
+  const handleBackToPrevious = useCallback(() => {
+    (window as any).__canExitApp = false; // TV Box: nunca fechar ao voltar de Details/Player
     playBackSound();
     const invalid = [Page.LOGIN, Page.PLANS, Page.PROFILES, Page.PLAYER];
     const target = invalid.includes(previousPage) ? (activeProfile?.isKids ? Page.KIDS : Page.HOME) : previousPage;
@@ -426,10 +438,10 @@ const LegacyAppInner: React.FC = () => {
       setNextEpisodeData(null);
       restorePosition('player-return');
     }
-  };
+  }, [previousPage, activeProfile?.isKids, currentPage, restorePosition]);
 
   // Handle Back/Escape from TV remote globally
-  const handleTVBack = () => {
+  const handleTVBack = useCallback(() => {
     playBackSound();
     switch (currentPage) {
       case Page.DETAILS:
@@ -460,7 +472,7 @@ const LegacyAppInner: React.FC = () => {
       default:
         break;
     }
-  };
+  }, [currentPage, showExitConfirm, handleBackToPrevious]);
 
   // Global Back/Escape key handler for TV remote
   useEffect(() => {
@@ -489,7 +501,7 @@ const LegacyAppInner: React.FC = () => {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [currentPage, activeProfile, showExitConfirm, previousPage]);
+  }, [currentPage, activeProfile, showExitConfirm, previousPage, handleTVBack]);
 
   // Listener para botão voltar da página de detalhes (fallback garantido)
   useEffect(() => {
@@ -542,9 +554,25 @@ const LegacyAppInner: React.FC = () => {
           window.location.href = '/admin/vod';
         }} />;
       case Page.PLANS:
-        return <Profiles onSelect={handleProfileSelect} />; // Planos removido — fallback para Profiles
+        return profileView === 'manage' ? (
+          <Profiles onSelect={handleProfileSelect} onBackToSelect={() => setProfileView('select')} />
+        ) : (
+          <WhoIsWatching
+            onSelect={handleProfileSelect}
+            onAddProfile={() => setProfileView('manage')}
+            onManageProfiles={() => setProfileView('manage')}
+          />
+        );
       case Page.PROFILES:
-        return <Profiles onSelect={handleProfileSelect} />;
+        return profileView === 'manage' ? (
+          <Profiles onSelect={handleProfileSelect} onBackToSelect={() => setProfileView('select')} />
+        ) : (
+          <WhoIsWatching
+            onSelect={handleProfileSelect}
+            onAddProfile={() => setProfileView('manage')}
+            onManageProfiles={() => setProfileView('manage')}
+          />
+        );
       case Page.HOME:
         return <Home
           movies={movies}
@@ -617,17 +645,6 @@ const LegacyAppInner: React.FC = () => {
 
   return (
     <div ref={scrollContainerRef} className="relative min-h-screen w-full overflow-x-hidden overflow-y-auto flex flex-col items-center text-white">
-      {/* Background: layout redvscode-clone */}
-      <div
-        className="fixed inset-0 -z-10"
-        style={{
-          background: 'linear-gradient(180deg, #0f0f1a 0%, #1a0a14 35%, #0d0d12 60%, #0a0a0f 100%)',
-        }}
-      />
-
-      {/* Ambient Gradient Overlay */}
-      <div className="fixed inset-0 bg-linear-to-b from-transparent via-[#0B0B0F]/40 to-[#0B0B0F] pointer-events-none -z-10" />
-
       {/* Navigation Header (Top - Transparent) */}
       {showNav && (
         <header className="fixed top-0 left-0 right-0 z-50 flex items-center pointer-events-none bg-linear-to-b from-black/80 to-transparent pt-4 pb-12 px-12">
@@ -711,6 +728,8 @@ const App: React.FC = () => {
   return (
     <ConfigProvider>
       <AuthProvider>
+        {/* Background roxo — todas as páginas (incl. Admin) */}
+        <div className="redx-background" aria-hidden="true" />
         <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <Routes>
             {/* Rotas Admin — protegidas por AdminRoute, lazy-loaded com Suspense */}

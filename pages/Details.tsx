@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Media, CastMember, Episode, Season } from '../types';
 import {
@@ -10,14 +11,17 @@ import {
   getImageUrl,
   getLogo,
   getTrailer,
+  getMediaDetailsByID,
 } from '../services/tmdb';
+import { tmdbSync } from '../services/tmdbSync';
 import {
   getSeriesByTmdbId,
   getSeasons as getDBSeasons,
   getEpisodes as getDBEpisodes,
 } from '../services/supabaseService';
 import { userService } from '../services/userService';
-import { playSelectSound, playBackSound } from '../utils/soundEffects';
+import { playSelectSound, playBackSound, playNavigateSound } from '../utils/soundEffects';
+import { extractYoutubeVideoId } from '../utils/youtubeUtils';
 import { useSpatialNav } from '../hooks/useSpatialNavigation';
 import {
   Play,
@@ -75,13 +79,11 @@ const visionProCapsule = {
   boxShadow: '0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1)',
 };
 
-/** Vision Pro Premium: Assistir — vidro fosco, pill compacta */
-const visionProAssistir = {
-  background: 'rgba(255, 255, 255, 0.12)',
-  backdropFilter: 'blur(24px) saturate(1.8)',
-  WebkitBackdropFilter: 'blur(24px) saturate(1.8)',
-  border: '1px solid rgba(255, 255, 255, 0.18)',
-  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 12px rgba(0,0,0,0.15)',
+/** Vidro roxo: Assistir — roxo profundo com borda luminosa (paleta REDx) */
+const glassyPurpleAssistir = {
+  background: 'linear-gradient(135deg, rgba(77,29,149,0.95) 0%, rgba(109,40,217,0.9) 50%, rgba(139,92,246,0.85) 100%)',
+  border: '1px solid rgba(167,139,250,0.9)',
+  boxShadow: '0 0 16px rgba(109,40,217,0.4), inset 0 1px 0 rgba(255,255,255,0.2), 0 2px 12px rgba(0,0,0,0.2)',
 };
 
 /** Vision Pro: botões secundários circulares — vidro fosco translúcido */
@@ -96,7 +98,7 @@ const visionProSecondary = {
 const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
-  const { setPosition, setCircularV, setCircularH } = useSpatialNav();
+  const { setPosition, setCircularV, setCircularH, focusedRow } = useSpatialNav();
 
   // TV Box: wrap vertical e horizontal para setas funcionarem em todas as direções
   useEffect(() => {
@@ -108,16 +110,32 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
     };
   }, [setCircularV, setCircularH]);
 
+  // TV Box: sinalizar para __dispatchTVKey__ enviar Back e setas ao window (como LiveTV)
+  useEffect(() => {
+    (window as any).__detailsActive = true;
+    return () => { (window as any).__detailsActive = false; };
+  }, []);
+
   const handleBackClick = useCallback(() => {
+    // TV Box: garantir que o app NÃO feche ao voltar (MainActivity verifica __canExitApp após 200ms)
+    (window as any).__canExitApp = false;
     playBackSound();
-    onBackRef.current?.();
+    // Prioridade: prop onBack (sempre chamar) > global > evento customizado
+    if (typeof onBackRef.current === 'function') {
+      onBackRef.current();
+      return;
+    }
+    const goBack = (window as any).__redxBackFromDetails;
+    if (typeof goBack === 'function') {
+      goBack();
+      return;
+    }
     window.dispatchEvent(new CustomEvent('redx-details-back'));
-    (window as any).__redxBackFromDetails?.();
   }, []);
 
   /* ───── state ───── */
   const [detail, setDetail] = useState<any>(null);
-  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [logoUrl, setLogoUrl] = useState<string | null>(media.logo_url || null);
   const [cast, setCast] = useState<CastMember[]>([]);
   const [trailerKey, setTrailerKey] = useState<string | null>(null);
   const [showTrailer, setShowTrailer] = useState(false);
@@ -140,30 +158,59 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
 
   /* ───── initial data fetch ───── */
   useEffect(() => {
-    if (!tmdbId) { setLoading(false); return; }
-
     const load = async () => {
       setLoading(true);
       try {
-        const [det, cred, prov, logo, trailer] = await Promise.all([
-          isSeries ? fetchSeriesDetail(tmdbId) : fetchMovieDetail(tmdbId),
-          fetchSeriesCredits(tmdbId, isSeries ? 'series' : 'movie'),
-          fetchSeriesProviders(tmdbId, isSeries ? 'series' : 'movie'),
-          getLogo(tmdbId, isSeries ? 'series' : 'movie'),
-          getTrailer(tmdbId, isSeries ? 'series' : 'movie'),
-        ]);
-        setDetail(det);
-        setCast(cred.cast?.slice(0, 12) || []);
-        setLogoUrl(logo || null);
-        setTrailerKey(trailer || media.trailer_key || null);
+        if (tmdbId) {
+          // Com tmdb_id: busca detalhes TMDB e logo (prioridade: getLogo > getMediaDetailsByID > media.logo_url)
+          const [det, cred, prov, logo, trailer, enriched] = await Promise.all([
+            isSeries ? fetchSeriesDetail(tmdbId) : fetchMovieDetail(tmdbId),
+            fetchSeriesCredits(tmdbId, isSeries ? 'series' : 'movie'),
+            fetchSeriesProviders(tmdbId, isSeries ? 'series' : 'movie'),
+            getLogo(tmdbId, isSeries ? 'series' : 'movie'),
+            getTrailer(tmdbId, isSeries ? 'series' : 'movie'),
+            getMediaDetailsByID(tmdbId, isSeries ? 'series' : 'movie'),
+          ]);
+          setDetail(det);
+          setCast(cred.cast?.slice(0, 12) || []);
+          setLogoUrl(logo || enriched?.logo || media.logo_url || null);
+          const rawTrailer = trailer || media.trailer_key || enriched?.trailer;
+          setTrailerKey(rawTrailer ? (extractYoutubeVideoId(rawTrailer) || null) : null);
 
-        if (isSeries && det?.seasons) {
-          const realSeasons = det.seasons.filter((s: any) => s.season_number > 0);
-          setSeasons(realSeasons);
-          if (realSeasons.length > 0) setSelectedSeason(realSeasons[0].season_number);
+          if (isSeries && det?.seasons) {
+            const realSeasons = det.seasons.filter((s: any) => s.season_number > 0);
+            setSeasons(realSeasons);
+            if (realSeasons.length > 0) setSelectedSeason(realSeasons[0].season_number);
+          }
+
+          if (isSeries) {
+            const dbSeries = await getSeriesByTmdbId(tmdbId);
+            if (dbSeries) {
+              const dbS = await getDBSeasons(dbSeries.id);
+              setDbSeasons(dbS);
+            }
+          }
+        } else {
+          // Sem tmdb_id: usa tmdbSync para enriquecer via busca por título no TMDB
+          const type = isSeries ? 'tv' : 'movie';
+          const fixed = await tmdbSync.getOrFixDetails(media, type);
+          if (fixed) {
+            const path = fixed.backdrop?.includes('/original/')
+              ? '/' + fixed.backdrop.split('/original/')[1]
+              : undefined;
+            setDetail({
+              overview: fixed.description,
+              vote_average: fixed.rating ? parseFloat(fixed.rating) : undefined,
+              backdrop_path: path,
+            });
+            setLogoUrl(fixed.logo || media.logo_url || null);
+            const rawT = fixed.trailer || media.trailer_key;
+            setTrailerKey(rawT ? (extractYoutubeVideoId(rawT) || null) : null);
+          } else {
+            setLogoUrl(media.logo_url || null);
+          }
         }
 
-        // Check library
         const id = media.tmdb_id || media.id;
         if (id) {
           userService.checkStatus(id).then(s => {
@@ -171,24 +218,16 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
             setInWatchLater(s.inWatchLater);
           }).catch(() => { });
         }
-
-        // DB episodes for series
-        if (isSeries) {
-          const dbSeries = await getSeriesByTmdbId(tmdbId);
-          if (dbSeries) {
-            const dbS = await getDBSeasons(dbSeries.id);
-            setDbSeasons(dbS);
-          }
-        }
       } catch (err) {
         console.error('Details load error:', err);
+        setLogoUrl(media.logo_url || null);
       } finally {
         setLoading(false);
       }
     };
     load();
     scrollRef.current?.scrollTo({ top: 0 });
-  }, [tmdbId, isSeries, media.id, media.tmdb_id, media.trailer_key]);
+  }, [tmdbId, isSeries, media.id, media.tmdb_id, media.trailer_key, media.logo_url]);
 
   /* ───── episode fetch on season change ───── */
   useEffect(() => {
@@ -258,23 +297,49 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
   const voteCount = detail?.vote_count ?? 0;
   const homepage = detail?.homepage || '';
 
-  /* ───── keyboard ───── */
+  /* ───── keyboard ───── (Escape/Back, ArrowUp/Down/Left para TV Box) — capture para rodar antes do spatial nav */
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      // Back/Escape — voltar (ou fechar trailer/dropdown)
       if (e.key === 'Escape' || e.key === 'Backspace') {
-        if (showTrailer) { setShowTrailer(false); return; }
-        if (seasonDropdown) { setSeasonDropdown(false); return; }
+        if (showTrailer) { setShowTrailer(false); e.preventDefault(); e.stopPropagation(); return; }
+        if (seasonDropdown) { setSeasonDropdown(false); e.preventDefault(); e.stopPropagation(); return; }
+        e.preventDefault();
+        e.stopPropagation();
         handleBackClick();
+        return;
+      }
+      // ArrowLeft — sempre voltar na Details (TV Box: seta retornar)
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleBackClick();
+        return;
+      }
+      // ArrowUp/ArrowDown — navegação entre Voltar (row 0) e botões (row 1)
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        e.stopPropagation();
+        playNavigateSound();
+        if (e.key === 'ArrowUp') {
+          setPosition(focusedRow === 1 ? 0 : 1, 0);
+        } else {
+          setPosition(focusedRow === 0 ? 1 : 0, 0);
+        }
       }
     };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [handleBackClick, showTrailer, seasonDropdown]);
+    window.addEventListener('keydown', handler, { capture: true });
+    return () => window.removeEventListener('keydown', handler, { capture: true });
+  }, [handleBackClick, showTrailer, seasonDropdown, focusedRow, setPosition]);
 
-  /* ───── foco inicial no Assistir ao terminar loading ───── */
+  /* ───── foco inicial: botão Voltar (row 0) para TV Box — Back/Enter funciona logo ───── */
+  const backButtonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!loading) {
-      const t = setTimeout(() => setPosition(1, 0), 100);
+      const t = setTimeout(() => {
+        setPosition(0, 0); // Voltar em row 0 — usuário pode Back/Enter imediatamente
+        backButtonRef.current?.focus({ preventScroll: false });
+      }, 250); // Delay para DOM/spatial nav estar pronto
       return () => clearTimeout(t);
     }
   }, [loading, setPosition]);
@@ -289,28 +354,32 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
   }
 
   return (
-    <div ref={scrollRef} className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-black text-white font-sans selection:bg-white/20">
-      {/* Back button — dentro do componente para garantir que o click funcione */}
-      <button
-        type="button"
-        onClick={handleBackClick}
-        onPointerDown={(e) => e.stopPropagation()}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowLeft') {
-            e.preventDefault();
-            handleBackClick();
-          }
-        }}
-        className="fixed top-8 left-8 z-[9999] w-14 h-14 rounded-full flex items-center justify-center cursor-pointer transition-all hover:scale-110 active:scale-95 focus:outline-none focus:ring-2 focus:ring-white/50 border border-white/10 hover:bg-white/10 bg-black/40 backdrop-blur-xl pointer-events-auto"
-        aria-label="Voltar"
-        data-nav-back
-        data-nav-item
-        data-nav-col="0"
-        data-nav-row="0"
-        tabIndex={0}
-      >
-        <ArrowLeft size={24} className="group-hover:-translate-x-1 transition-transform" />
-      </button>
+    <div id="details-focus-trap" ref={scrollRef} className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-black text-white font-sans selection:bg-white/20">
+      {/* Row 0: botão Voltar — wrapper para spatial nav encontrar */}
+      <div className="fixed top-0 left-0 z-[99999]" data-nav-row="0" data-nav-wrap="true">
+        <button
+          ref={backButtonRef}
+          type="button"
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleBackClick(); }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowLeft' || e.key === 'Escape' || e.key === 'Backspace') {
+              e.preventDefault();
+              e.stopPropagation();
+              handleBackClick();
+            }
+          }}
+          className="mt-8 ml-8 w-14 h-14 rounded-full flex items-center justify-center cursor-pointer transition-all hover:scale-110 active:scale-95 focus:outline-none focus:ring-2 focus:ring-white/50 border border-white/10 hover:bg-white/10 bg-black/40 backdrop-blur-xl"
+          style={{ pointerEvents: 'auto' }}
+          aria-label="Voltar"
+          data-nav-back
+          data-nav-item
+          data-nav-col="0"
+          tabIndex={0}
+        >
+          <ArrowLeft size={24} className="group-hover:-translate-x-1 transition-transform" />
+        </button>
+      </div>
 
       {/* ══════ HERO BACKDROP ══════ */}
       <div className="relative w-full h-[85vh] min-h-[600px]">
@@ -325,7 +394,7 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
 
         {/* Trailer overlay */}
         <AnimatePresence>
-          {showTrailer && trailerKey && (
+          {showTrailer && trailerKey && extractYoutubeVideoId(trailerKey) && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -335,7 +404,7 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
               <iframe
                 title="Trailer"
                 className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] h-[90%] max-w-7xl rounded-3xl shadow-2xl border border-white/10"
-                src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&mute=0&controls=1&showinfo=0&rel=0&modestbranding=1`}
+                src={`https://www.youtube.com/embed/${extractYoutubeVideoId(trailerKey)!}?autoplay=1&mute=0&controls=1&showinfo=0&rel=0&modestbranding=1`}
                 allow="autoplay; encrypted-media"
               />
               <button
@@ -417,19 +486,19 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
               </div>
             )}
 
-            {/* Botões pequenos — VisionOS vidro fosco + ícones */}
+            {/* Botões pequenos — glow roxo atrás */}
             <div
-              className="flex items-center gap-2 flex-wrap"
+              className="redx-glow-buttons flex items-center gap-2 flex-wrap relative"
               data-nav-row="1"
             >
-              {/* Assistir */}
+              {/* Assistir — vidro roxo */}
               <button
                 onClick={() => { playSelectSound(); onPlay(); }}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playSelectSound(); onPlay(); } }}
                 className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-white font-semibold text-[10px]
-                  hover:bg-white/20 active:scale-[0.98] transition-all duration-300
-                  focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
-                style={visionProAssistir}
+                  hover:brightness-110 active:scale-[0.98] transition-all duration-300
+                  focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
+                style={glassyPurpleAssistir}
                 data-nav-item
                 data-nav-col="0"
               >
