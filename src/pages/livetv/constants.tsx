@@ -17,4 +17,5 @@ export const CATEGORIES = [
     { id: 'globo', name: 'Globo', icon: <Globe />, match: ['globo'] },
     { id: 'premiere', name: 'Premiere', icon: <Lock />, match: ['premiere'] },
     { id: 'teste', name: 'Teste', icon: <Signal />, match: ['teste'] },
+    { id: 'adulto', name: 'Adulto', icon: <Lock />, match: ['adulto', 'adult', '+18', 'xxx'] },
 ];

@@ -67,10 +67,10 @@ const WhoIsWatching: React.FC<WhoIsWatchingProps> = ({
       data-nav-row="0"
     >
 
-      {/* Main glass card — EXATAMENTE igual Login */}
-      <div className="relative z-10 w-full max-w-[420px] px-5" style={{ transform: 'scale(0.7)' }}>
+      {/* Main glass card — responsivo TVBox (tela grande: escala maior) */}
+      <div className="relative z-10 w-full max-w-[540px] px-5 tv:max-w-[640px]" style={{ transform: 'scale(0.85)' }}>
         <div
-          className="rounded-[28px] p-8 flex flex-col gap-6"
+          className="rounded-[28px] p-8 md:p-10 flex flex-col gap-6"
           style={{
             background: 'linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.06) 100%)',
             border: '1px solid rgba(255,255,255,0.1)',
@@ -89,8 +89,8 @@ const WhoIsWatching: React.FC<WhoIsWatchingProps> = ({
             </p>
           </div>
 
-          {/* Grid horizontal de perfis */}
-          <div className="flex flex-row items-center justify-center gap-4 w-full min-h-[180px]">
+          {/* Grid horizontal de perfis — maior em TV */}
+          <div className="flex flex-row items-center justify-center gap-6 w-full min-h-[200px]">
             {loading ? (
               <div className="flex items-center gap-3 py-8 w-full justify-center">
                 <Loader2 size={24} className="animate-spin text-white/60" />
@@ -126,14 +126,14 @@ const WhoIsWatching: React.FC<WhoIsWatchingProps> = ({
                 tabIndex={0}
                 data-nav-item
                 data-nav-col={idx}
-                className="flex flex-col items-center min-w-[100px] text-center cursor-pointer outline-none focus:outline-none rounded-2xl transition-all duration-200 ease-out focus:scale-105 focus:ring-2 focus:ring-white/25 focus:ring-offset-2 focus:ring-offset-transparent focus:shadow-[0_0_20px_rgba(255,255,255,0.15)]"
+                className="flex flex-col items-center min-w-[120px] text-center cursor-pointer outline-none focus:outline-none rounded-2xl transition-all duration-200 ease-out focus:scale-110 focus:ring-2 focus:ring-[#E50914]/60 focus:ring-offset-2 focus:ring-offset-transparent focus:shadow-[0_0_30px_rgba(229,9,20,0.25)] focus:bg-white/[0.08]"
                 style={{
-                  padding: '12px 8px',
+                  padding: '16px 12px',
                   background: 'rgba(255,255,255,0.04)',
                   border: '1px solid rgba(255,255,255,0.06)',
                 }}
               >
-                <div className="w-16 h-16 rounded-2xl overflow-hidden mb-2 relative flex items-center justify-center shrink-0">
+                <div className="w-20 h-20 rounded-2xl overflow-hidden mb-3 relative flex items-center justify-center shrink-0">
                   {profile.avatar ? (
                     <img src={profile.avatar} alt={profile.name} className="w-full h-full object-cover" />
                   ) : (
@@ -151,8 +151,8 @@ const WhoIsWatching: React.FC<WhoIsWatchingProps> = ({
                     </div>
                   )}
                 </div>
-                <span className="text-[11px] font-medium text-white truncate w-full">{profile.name}</span>
-                <span className="text-[9px] font-bold tracking-wider uppercase text-white/40">
+                <span className="text-sm font-semibold text-white truncate w-full">{profile.name}</span>
+                <span className="text-[10px] font-bold tracking-wider uppercase text-white/40">
                   {profile.isKids ? 'KIDS' : idx === 0 ? 'PRINCIPAL' : 'MEMBRO'}
                 </span>
               </button>
@@ -180,15 +180,15 @@ const WhoIsWatching: React.FC<WhoIsWatchingProps> = ({
               tabIndex={0}
               data-nav-item
               data-nav-col={profiles.length}
-              className="flex flex-col items-center min-w-[100px] text-center cursor-pointer outline-none focus:outline-none rounded-2xl transition-all duration-200 ease-out focus:scale-105 focus:ring-2 focus:ring-white/25 focus:ring-offset-2 focus:ring-offset-transparent focus:shadow-[0_0_20px_rgba(255,255,255,0.15)]"
+              className="flex flex-col items-center min-w-[120px] text-center cursor-pointer outline-none focus:outline-none rounded-2xl transition-all duration-200 ease-out focus:scale-110 focus:ring-2 focus:ring-[#E50914]/60 focus:ring-offset-2 focus:ring-offset-transparent focus:shadow-[0_0_30px_rgba(229,9,20,0.25)] focus:bg-white/[0.08]"
               style={{
-                padding: '12px 8px',
+                padding: '16px 12px',
                 background: 'rgba(255,255,255,0.04)',
                 border: '1px solid rgba(255,255,255,0.06)',
               }}
             >
               <div
-                className="w-16 h-16 rounded-2xl flex items-center justify-center mb-2 shrink-0"
+                className="w-20 h-20 rounded-2xl flex items-center justify-center mb-3 shrink-0"
                 style={{
                   background: 'rgba(255,255,255,0.04)',
                   border: '1px solid rgba(255,255,255,0.06)',
@@ -196,8 +196,8 @@ const WhoIsWatching: React.FC<WhoIsWatchingProps> = ({
               >
                 <Plus size={28} className="text-white/40" />
               </div>
-              <span className="text-[11px] font-medium text-white/40 truncate w-full">Adicionar</span>
-              <span className="text-[9px] font-bold tracking-wider uppercase text-white/25">NOVO PERFIL</span>
+              <span className="text-sm font-medium text-white/40 truncate w-full">Adicionar</span>
+              <span className="text-[10px] font-bold tracking-wider uppercase text-white/25">NOVO PERFIL</span>
             </button>
               </>
             )}

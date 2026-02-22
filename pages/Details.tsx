@@ -296,8 +296,19 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
   const imdbId = detail?.imdb_id || '';
   const voteCount = detail?.vote_count ?? 0;
   const homepage = detail?.homepage || '';
+  const popularity = detail?.popularity ? Math.round(detail.popularity) : null;
+  const numberOfEpisodes = detail?.number_of_episodes || 0;
+  const releaseDate = detail?.release_date || detail?.first_air_date || '';
+  const lastAirDate = detail?.last_air_date || '';
 
-  /* ───── keyboard ───── (Escape/Back, ArrowUp/Down/Left para TV Box) — capture para rodar antes do spatial nav */
+  /* ───── keyboard ───── (Escape/Back, ArrowUp/Down/Left/Right para TV Box) — capture para rodar antes do spatial nav */
+  // Track total navigable rows (0=back, 1=action buttons, 2+=episodes/seasons)
+  const totalNavRows = useMemo(() => {
+    let rows = 2; // row 0 = back button, row 1 = action buttons
+    if (isSeries && episodes.length > 0) rows += episodes.length; // episode rows
+    return rows;
+  }, [isSeries, episodes.length]);
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       // Back/Escape — voltar (ou fechar trailer/dropdown)
@@ -309,28 +320,47 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
         handleBackClick();
         return;
       }
-      // ArrowLeft — sempre voltar na Details (TV Box: seta retornar)
+      // ArrowLeft — voltar APENAS quando focado no botão voltar (row 0)
+      // Nas outras rows, permite navegação horizontal normal entre botões
       if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        e.stopPropagation();
-        handleBackClick();
+        if (focusedRow === 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          handleBackClick();
+          return;
+        }
+        // Nas action buttons (row 1), deixar spatial nav lidar com navegação horizontal
         return;
       }
-      // ArrowUp/ArrowDown — navegação entre Voltar (row 0) e botões (row 1)
+      // ArrowRight — navegação horizontal (spatial nav cuida)
+      if (e.key === 'ArrowRight') {
+        return; // Deixar spatial nav lidar
+      }
+      // ArrowUp/ArrowDown — navegação vertical entre rows
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         e.stopPropagation();
         playNavigateSound();
         if (e.key === 'ArrowUp') {
-          setPosition(focusedRow === 1 ? 0 : 1, 0);
+          if (focusedRow > 0) {
+            setPosition(focusedRow - 1, 0);
+          } else {
+            // Wrap: ir para última row
+            setPosition(Math.min(totalNavRows - 1, 1), 0);
+          }
         } else {
-          setPosition(focusedRow === 0 ? 1 : 0, 0);
+          if (focusedRow < totalNavRows - 1) {
+            setPosition(focusedRow + 1, 0);
+          } else {
+            // Wrap: ir para row 0
+            setPosition(0, 0);
+          }
         }
       }
     };
     window.addEventListener('keydown', handler, { capture: true });
     return () => window.removeEventListener('keydown', handler, { capture: true });
-  }, [handleBackClick, showTrailer, seasonDropdown, focusedRow, setPosition]);
+  }, [handleBackClick, showTrailer, seasonDropdown, focusedRow, setPosition, totalNavRows]);
 
   /* ───── foco inicial: botão Voltar (row 0) para TV Box — Back/Enter funciona logo ───── */
   const backButtonRef = useRef<HTMLButtonElement>(null);
@@ -452,6 +482,12 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
                 <div className="flex items-center gap-2 px-4 py-2 rounded-lg border border-white/10" style={visionGlass(0.1, 20)}>
                   <Star size={16} className="text-yellow-500" fill="currentColor" />
                   <span className="text-base font-bold text-white">{rating}</span>
+                  {voteCount > 0 && <span className="text-[10px] text-white/40 font-medium">({voteCount.toLocaleString('pt-BR')})</span>}
+                </div>
+              )}
+              {year && (
+                <div className="px-4 py-2 rounded-lg border border-white/10 text-sm font-medium text-white/90" style={visionGlass(0.05, 20)}>
+                  {year}
                 </div>
               )}
               {runtime && !isSeries && (
@@ -462,6 +498,11 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
               {isSeries && (
                 <div className="px-4 py-2 rounded-lg border border-white/10 text-sm font-medium text-white/90" style={visionGlass(0.05, 20)}>
                   {detail?.number_of_seasons || media.seasons || 1} Temporadas
+                </div>
+              )}
+              {isSeries && numberOfEpisodes > 0 && (
+                <div className="px-4 py-2 rounded-lg border border-white/10 text-sm font-medium text-white/90" style={visionGlass(0.05, 20)}>
+                  {numberOfEpisodes} Episódios
                 </div>
               )}
               <div className="px-3 py-1.5 rounded border border-white/20 text-[10px] font-bold text-white/50 uppercase tracking-[0.2em]">
@@ -664,6 +705,38 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
                   <span className="text-sm font-medium truncate max-w-[200px]">Site oficial</span>
                 </a>
               )}
+              {releaseDate && (
+                <div className="flex items-start gap-3">
+                  <Clock size={18} className="text-white/40 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">{isSeries ? 'Primeira exibição' : 'Lançamento'}</p>
+                    <p className="text-sm font-medium">{new Date(releaseDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
+                  </div>
+                </div>
+              )}
+              {isSeries && lastAirDate && (
+                <div className="flex items-start gap-3">
+                  <Clock size={18} className="text-white/40 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Última exibição</p>
+                    <p className="text-sm font-medium">{new Date(lastAirDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
+                  </div>
+                </div>
+              )}
+              {popularity && popularity > 0 && (
+                <div className="flex items-start gap-3">
+                  <Star size={18} className="text-white/40 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Popularidade TMDB</p>
+                    <div className="flex items-center gap-3">
+                      <div className="h-1.5 w-32 rounded-full bg-white/10 overflow-hidden">
+                        <div className="h-full rounded-full bg-gradient-to-r from-[#E50914] to-[#6D28D9]" style={{ width: `${Math.min(100, popularity / 10)}%` }} />
+                      </div>
+                      <span className="text-sm font-medium">{popularity}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </motion.section>
         )}
@@ -720,19 +793,31 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
               </div>
             </div>
 
-            {/* Episode list */}
-            <div className="grid grid-cols-1 gap-4">
+            {/* Episode list — D-pad navigable */}
+            <div className="grid grid-cols-1 gap-4" data-nav-row="2">
               {episodes.map((ep, idx) => (
                 <motion.div
                   key={ep.id || idx}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: idx * 0.05 }}
-                  className="flex items-center gap-6 rounded-2xl p-4 transition-all duration-300 hover:bg-white/[0.06] group cursor-pointer border border-transparent hover:border-white/10"
+                  className="flex items-center gap-6 rounded-2xl p-4 transition-all duration-300 hover:bg-white/[0.06] group cursor-pointer border border-transparent hover:border-white/10 focus-visible:border-white/30 focus-visible:bg-white/[0.08] outline-none"
                   onClick={() => {
                     playSelectSound();
                     onPlay();
                   }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      playSelectSound();
+                      onPlay();
+                    }
+                  }}
+                  tabIndex={0}
+                  data-nav-item
+                  data-nav-col={idx}
+                  role="button"
+                  aria-label={`Episódio ${ep.episode_number}: ${ep.name}`}
                 >
                   {/* Thumbnail */}
                   <div className="relative w-48 aspect-video rounded-xl overflow-hidden flex-shrink-0 bg-white/5 shadow-2xl">
