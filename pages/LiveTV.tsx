@@ -13,6 +13,7 @@ import LivePlayerArea from '@/src/pages/livetv/LivePlayerArea';
 import EPGPanel from '@/src/pages/livetv/EPGPanel';
 import ZappingOSD from '@/src/pages/livetv/ZappingOSD';
 import NumberInputOSD from '@/src/pages/livetv/NumberInputOSD';
+import AdultPinModal, { isAdultChannel, isAdultUnlocked, setAdultUnlocked } from '@/src/pages/livetv/AdultPinModal';
 import { CATEGORIES } from '@/src/pages/livetv/constants';
 
 /** Canal padrão: Globo Vitória ES — nome contém globo + (vitoria|vitória) + es */
@@ -54,6 +55,9 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   // Número digitado no controle remoto para troca direta de canal
   const [numberInput, setNumberInput] = useState('');
   const numberTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  // Adulto: PIN modal
+  const [showAdultPin, setShowAdultPin] = useState(false);
+  const [adultUnlocked, setAdultUnlockedState] = useState(isAdultUnlocked());
 
   // Focus Management
   const [focusArea, setFocusArea] = useState<'sidebar' | 'header' | 'channels'>('channels');
@@ -143,6 +147,11 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const filteredChannels = useMemo(() => {
     let result = channels;
 
+    // 0. Esconder canais adultos se não desbloqueado (exceto quando categoria adulto selecionada)
+    if (!adultUnlocked && activeCategoryId !== 'adulto') {
+      result = result.filter(ch => !isAdultChannel(ch.category || ''));
+    }
+
     // 1. Category Filter
     if (activeCategoryId !== 'all') {
       const cat = CATEGORIES.find(c => c.id === activeCategoryId);
@@ -162,7 +171,7 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
     }
 
     return result;
-  }, [channels, activeCategoryId, searchQuery]);
+  }, [channels, activeCategoryId, searchQuery, adultUnlocked]);
 
   // Adjust focus when list changes
   useEffect(() => {
@@ -527,6 +536,11 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
               return;
             }
             const cat = CATEGORIES[focusedCategoryIndex];
+            // Adulto: exigir PIN via teclado/controle remoto
+            if (cat.id === 'adulto' && !adultUnlocked) {
+              setShowAdultPin(true);
+              return;
+            }
             setActiveCategoryId(cat.id);
             setFocusArea('channels');
             setFocusedChannelIndex(0);
@@ -553,7 +567,9 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
     navigate,
     focusedHeaderIndex,
     focusedEpgButtonIndex,
-    handleNumberInput
+    handleNumberInput,
+    adultUnlocked,
+    showAdultPin
   ]);
 
   // Sync category selection with focus when pressing Enter (handled in keydown, but Visual feedback needed)
@@ -593,7 +609,22 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
       {/* Number Input OSD — troca direta de canal pelo número (controle remoto) */}
       {numberInput && <NumberInputOSD digits={numberInput} />}
 
-      {/* MAIN MENU (Sidebar + Channel List) */}
+      {/* Adult PIN Modal */}
+      {showAdultPin && (
+        <AdultPinModal
+          onSuccess={() => {
+            setShowAdultPin(false);
+            setAdultUnlockedState(true);
+            setAdultUnlocked();
+            setActiveCategoryId('adulto');
+            setFocusArea('channels');
+            setFocusedChannelIndex(0);
+          }}
+          onCancel={() => setShowAdultPin(false)}
+        />
+      )}
+
+      {/* MAIN MENU(Sidebar + Channel List) */}
       <div
         className={`absolute inset-y-0 left-0 z-20 flex transition-transform duration-300 ease-out ${isMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
@@ -605,6 +636,11 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
           focusArea={focusArea}
           focusedCategoryIndex={focusedCategoryIndex}
           onSelectCategory={(id, idx) => {
+            // Adulto: exigir PIN antes de mostrar canais adultos
+            if (id === 'adulto' && !adultUnlocked) {
+              setShowAdultPin(true);
+              return;
+            }
             setActiveCategoryId(id);
             setFocusedCategoryIndex(idx);
             setFocusArea('channels');

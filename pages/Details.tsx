@@ -296,6 +296,10 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
   const imdbId = detail?.imdb_id || '';
   const voteCount = detail?.vote_count ?? 0;
   const homepage = detail?.homepage || '';
+  const popularity = detail?.popularity ? Math.round(detail.popularity) : null;
+  const numberOfEpisodes = detail?.number_of_episodes || 0;
+  const releaseDate = detail?.release_date || detail?.first_air_date || '';
+  const lastAirDate = detail?.last_air_date || '';
 
   /* ───── keyboard ───── (Escape/Back, ArrowUp/Down/Left/Right para TV Box) — capture para rodar antes do spatial nav */
   // Track total navigable rows (0=back, 1=action buttons, 2+=episodes/seasons)
@@ -478,6 +482,12 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
                 <div className="flex items-center gap-2 px-4 py-2 rounded-lg border border-white/10" style={visionGlass(0.1, 20)}>
                   <Star size={16} className="text-yellow-500" fill="currentColor" />
                   <span className="text-base font-bold text-white">{rating}</span>
+                  {voteCount > 0 && <span className="text-[10px] text-white/40 font-medium">({voteCount.toLocaleString('pt-BR')})</span>}
+                </div>
+              )}
+              {year && (
+                <div className="px-4 py-2 rounded-lg border border-white/10 text-sm font-medium text-white/90" style={visionGlass(0.05, 20)}>
+                  {year}
                 </div>
               )}
               {runtime && !isSeries && (
@@ -488,6 +498,11 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
               {isSeries && (
                 <div className="px-4 py-2 rounded-lg border border-white/10 text-sm font-medium text-white/90" style={visionGlass(0.05, 20)}>
                   {detail?.number_of_seasons || media.seasons || 1} Temporadas
+                </div>
+              )}
+              {isSeries && numberOfEpisodes > 0 && (
+                <div className="px-4 py-2 rounded-lg border border-white/10 text-sm font-medium text-white/90" style={visionGlass(0.05, 20)}>
+                  {numberOfEpisodes} Episódios
                 </div>
               )}
               <div className="px-3 py-1.5 rounded border border-white/20 text-[10px] font-bold text-white/50 uppercase tracking-[0.2em]">
@@ -689,6 +704,38 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
                   <Globe size={16} />
                   <span className="text-sm font-medium truncate max-w-[200px]">Site oficial</span>
                 </a>
+              )}
+              {releaseDate && (
+                <div className="flex items-start gap-3">
+                  <Clock size={18} className="text-white/40 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">{isSeries ? 'Primeira exibição' : 'Lançamento'}</p>
+                    <p className="text-sm font-medium">{new Date(releaseDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
+                  </div>
+                </div>
+              )}
+              {isSeries && lastAirDate && (
+                <div className="flex items-start gap-3">
+                  <Clock size={18} className="text-white/40 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Última exibição</p>
+                    <p className="text-sm font-medium">{new Date(lastAirDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
+                  </div>
+                </div>
+              )}
+              {popularity && popularity > 0 && (
+                <div className="flex items-start gap-3">
+                  <Star size={18} className="text-white/40 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-white/40 mb-0.5">Popularidade TMDB</p>
+                    <div className="flex items-center gap-3">
+                      <div className="h-1.5 w-32 rounded-full bg-white/10 overflow-hidden">
+                        <div className="h-full rounded-full bg-gradient-to-r from-[#E50914] to-[#6D28D9]" style={{ width: `${Math.min(100, popularity / 10)}%` }} />
+                      </div>
+                      <span className="text-sm font-medium">{popularity}</span>
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
           </motion.section>

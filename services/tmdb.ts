@@ -26,6 +26,15 @@ export const getImageUrl = (path: string | null, size: 'original' | 'w500' | 'w2
   return `${IMAGE_BASE_URL}/${size}${path}`;
 };
 
+/** Retorna URL WebP otimizada para banners (Supabase posters bucket) quando disponível */
+export const getBannerWebPUrl = (tmdbId: number | undefined, fallbackUrl: string): string => {
+  if (!tmdbId || tmdbId <= 0) return fallbackUrl;
+  // Supabase posters bucket — gerado por scripts/seedBannerWebp.mjs
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+  if (!supabaseUrl) return fallbackUrl;
+  return `${supabaseUrl}/storage/v1/object/public/posters/banner-${tmdbId}-poster.webp`;
+};
+
 export const fetchMovies = async (type: 'popular' | 'top_rated' = 'popular'): Promise<Media[]> => {
   const res = await fetchTmdb(`${BASE_URL}/movie/${type}?language=pt-BR`);
   const data = await res.json();

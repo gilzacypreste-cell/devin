@@ -213,7 +213,8 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
 
   return (
     <div className="absolute top-0 left-0 right-0 w-full h-full overflow-hidden z-0">
-      <div className="relative h-full w-full overflow-hidden bg-black group">
+      {/* Banner responsivo: preenche tela inteira, adaptável a TVBox (16:9) e mobile */}
+      <div className="relative h-full w-full overflow-hidden bg-black group" style={{ minHeight: '100%' }}>
         <AnimatePresence mode="wait">
           <motion.div
             key={`banner-${movie.id}-${currentIndex}`}
@@ -248,12 +249,14 @@ const HeroBanner: React.FC<HeroBannerProps> = ({ mediaType = 'all', onPlayMedia,
               >
                 <iframe
                   title={`Trailer ${movie.title}`}
-                  className="absolute top-0 left-0 pointer-events-none"
+                  className="absolute pointer-events-none"
                   style={{
-                    width: 'max(100%, 177.78vh)',
-                    height: 'max(100%, 56.25vw)',
-                    minWidth: '100%',
-                    minHeight: '100%',
+                    /* Preenche 100% do banner mantendo aspect ratio 16:9 sem barras pretas */
+                    width: 'max(100vw, 177.78vh)',
+                    height: 'max(100vh, 56.25vw)',
+                    top: '50%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
                   }}
                   src={`https://www.youtube.com/embed/${extractYoutubeVideoId(trailerKey)!}?autoplay=1&mute=1&controls=0&showinfo=0&rel=0&loop=1&playlist=${extractYoutubeVideoId(trailerKey)!}&modestbranding=1&iv_load_policy=3&disablekb=1`}
                   frameBorder="0"
