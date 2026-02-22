@@ -12,6 +12,7 @@ import ChannelList from '@/src/pages/livetv/ChannelList';
 import LivePlayerArea from '@/src/pages/livetv/LivePlayerArea';
 import EPGPanel from '@/src/pages/livetv/EPGPanel';
 import ZappingOSD from '@/src/pages/livetv/ZappingOSD';
+import NumberInputOSD from '@/src/pages/livetv/NumberInputOSD';
 import { CATEGORIES } from '@/src/pages/livetv/constants';
 
 /** Canal padrão: Globo Vitória ES — nome contém globo + (vitoria|vitória) + es */
@@ -50,6 +51,9 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
   const [focusedEpgButtonIndex, setFocusedEpgButtonIndex] = useState(0); // 0 = Guia Completo, 1 = Qualidade, 2 = Fechar
   const [epgReady, setEpgReady] = useState(false);
   const [showZappingOSD, setShowZappingOSD] = useState(false);
+  // Número digitado no controle remoto para troca direta de canal
+  const [numberInput, setNumberInput] = useState('');
+  const numberTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Focus Management
   const [focusArea, setFocusArea] = useState<'sidebar' | 'header' | 'channels'>('channels');
@@ -232,9 +236,51 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
     };
   }, [isMenuOpen, showVinheta, resetMenuAutoHide]);
 
+  // --- NUMBER INPUT: trocar canal direto pelo número (controle remoto) ---
+  const handleNumberInput = useCallback((digit: string) => {
+    setNumberInput(prev => {
+      const next = (prev + digit).slice(-3); // máx 3 dígitos (até 999 canais)
+      // Limpar timeout anterior
+      if (numberTimeoutRef.current) clearTimeout(numberTimeoutRef.current);
+      // Após 1.5s sem digitar, tentar trocar para o canal
+      numberTimeoutRef.current = setTimeout(() => {
+        const num = parseInt(next, 10);
+        if (num > 0 && num <= filteredChannels.length) {
+          const targetChannel = filteredChannels[num - 1];
+          if (targetChannel) {
+            handleChannelSelect(targetChannel);
+            setFocusedChannelIndex(num - 1);
+          }
+        }
+        setNumberInput('');
+        numberTimeoutRef.current = null;
+      }, 1500);
+      return next;
+    });
+  }, [filteredChannels, handleChannelSelect]);
+
+  // Cleanup number timeout
+  useEffect(() => {
+    return () => {
+      if (numberTimeoutRef.current) clearTimeout(numberTimeoutRef.current);
+    };
+  }, []);
+
   // --- KEYBOARD HANDLING (REMOTE CONTROL) — capture: true para interceptar antes dos filhos ---
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Número digitado: troca direta de canal (0-9)
+      if (/^[0-9]$/.test(e.key)) {
+        // Se input de busca está focado, deixar digitar normalmente
+        const isSearchFocused = (document.activeElement as HTMLElement)?.getAttribute?.('data-livetv-search') === 'true';
+        if (!isSearchFocused) {
+          e.preventDefault();
+          e.stopPropagation();
+          handleNumberInput(e.key);
+          return;
+        }
+      }
+
       // Debounce: evita key repeat do controle remoto (1 ação por toque)
       const now = Date.now();
       const k = e.key;
@@ -506,7 +552,8 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
     onBack,
     navigate,
     focusedHeaderIndex,
-    focusedEpgButtonIndex
+    focusedEpgButtonIndex,
+    handleNumberInput
   ]);
 
   // Sync category selection with focus when pressing Enter (handled in keydown, but Visual feedback needed)
@@ -542,6 +589,9 @@ const LiveTV: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
           epgReady={epgReady}
         />
       )}
+
+      {/* Number Input OSD — troca direta de canal pelo número (controle remoto) */}
+      {numberInput && <NumberInputOSD digits={numberInput} />}
 
       {/* MAIN MENU (Sidebar + Channel List) */}
       <div

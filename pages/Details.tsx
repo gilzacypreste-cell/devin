@@ -297,7 +297,14 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
   const voteCount = detail?.vote_count ?? 0;
   const homepage = detail?.homepage || '';
 
-  /* ───── keyboard ───── (Escape/Back, ArrowUp/Down/Left para TV Box) — capture para rodar antes do spatial nav */
+  /* ───── keyboard ───── (Escape/Back, ArrowUp/Down/Left/Right para TV Box) — capture para rodar antes do spatial nav */
+  // Track total navigable rows (0=back, 1=action buttons, 2+=episodes/seasons)
+  const totalNavRows = useMemo(() => {
+    let rows = 2; // row 0 = back button, row 1 = action buttons
+    if (isSeries && episodes.length > 0) rows += episodes.length; // episode rows
+    return rows;
+  }, [isSeries, episodes.length]);
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       // Back/Escape — voltar (ou fechar trailer/dropdown)
@@ -309,28 +316,47 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
         handleBackClick();
         return;
       }
-      // ArrowLeft — sempre voltar na Details (TV Box: seta retornar)
+      // ArrowLeft — voltar APENAS quando focado no botão voltar (row 0)
+      // Nas outras rows, permite navegação horizontal normal entre botões
       if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        e.stopPropagation();
-        handleBackClick();
+        if (focusedRow === 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          handleBackClick();
+          return;
+        }
+        // Nas action buttons (row 1), deixar spatial nav lidar com navegação horizontal
         return;
       }
-      // ArrowUp/ArrowDown — navegação entre Voltar (row 0) e botões (row 1)
+      // ArrowRight — navegação horizontal (spatial nav cuida)
+      if (e.key === 'ArrowRight') {
+        return; // Deixar spatial nav lidar
+      }
+      // ArrowUp/ArrowDown — navegação vertical entre rows
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         e.stopPropagation();
         playNavigateSound();
         if (e.key === 'ArrowUp') {
-          setPosition(focusedRow === 1 ? 0 : 1, 0);
+          if (focusedRow > 0) {
+            setPosition(focusedRow - 1, 0);
+          } else {
+            // Wrap: ir para última row
+            setPosition(Math.min(totalNavRows - 1, 1), 0);
+          }
         } else {
-          setPosition(focusedRow === 0 ? 1 : 0, 0);
+          if (focusedRow < totalNavRows - 1) {
+            setPosition(focusedRow + 1, 0);
+          } else {
+            // Wrap: ir para row 0
+            setPosition(0, 0);
+          }
         }
       }
     };
     window.addEventListener('keydown', handler, { capture: true });
     return () => window.removeEventListener('keydown', handler, { capture: true });
-  }, [handleBackClick, showTrailer, seasonDropdown, focusedRow, setPosition]);
+  }, [handleBackClick, showTrailer, seasonDropdown, focusedRow, setPosition, totalNavRows]);
 
   /* ───── foco inicial: botão Voltar (row 0) para TV Box — Back/Enter funciona logo ───── */
   const backButtonRef = useRef<HTMLButtonElement>(null);
@@ -720,19 +746,31 @@ const Details: React.FC<DetailsProps> = ({ media, onPlay, onBack }) => {
               </div>
             </div>
 
-            {/* Episode list */}
-            <div className="grid grid-cols-1 gap-4">
+            {/* Episode list — D-pad navigable */}
+            <div className="grid grid-cols-1 gap-4" data-nav-row="2">
               {episodes.map((ep, idx) => (
                 <motion.div
                   key={ep.id || idx}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: idx * 0.05 }}
-                  className="flex items-center gap-6 rounded-2xl p-4 transition-all duration-300 hover:bg-white/[0.06] group cursor-pointer border border-transparent hover:border-white/10"
+                  className="flex items-center gap-6 rounded-2xl p-4 transition-all duration-300 hover:bg-white/[0.06] group cursor-pointer border border-transparent hover:border-white/10 focus-visible:border-white/30 focus-visible:bg-white/[0.08] outline-none"
                   onClick={() => {
                     playSelectSound();
                     onPlay();
                   }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      playSelectSound();
+                      onPlay();
+                    }
+                  }}
+                  tabIndex={0}
+                  data-nav-item
+                  data-nav-col={idx}
+                  role="button"
+                  aria-label={`Episódio ${ep.episode_number}: ${ep.name}`}
                 >
                   {/* Thumbnail */}
                   <div className="relative w-48 aspect-video rounded-xl overflow-hidden flex-shrink-0 bg-white/5 shadow-2xl">
